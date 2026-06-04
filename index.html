@@ -1,1225 +1,417 @@
-<!DOCTYPE html>
-<html lang="vi" data-theme="dark">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
-<title>T-SHARE · Tra Cứu Bài</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
-
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-
-<style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-
-[data-theme="dark"]{
-  --bg:#080910;--bg2:#0d0e1a;--surface:#111320;--surface2:#171a2e;--surface3:#1e2238;
-  --border:#ffffff0d;--border2:#ffffff18;--border3:#ffffff2a;
-  --gold:#c9a84c;--gold2:#e8c97a;--gold-glow:rgba(201,168,76,.2);
-  --text:#ede9df;--text2:#bfb9a8;--muted:#6e6a5e;
-  --accent:#7b6ee8;--red:#e85454;--teal:#4ecdc4;--amber:#f4a836;--green:#52c97a;
-  --shadow:0 12px 40px rgba(0,0,0,.6);--shadow2:0 4px 16px rgba(0,0,0,.45);
-  --overlay:rgba(0,0,0,.8);--card-hover:#1c2040;
-}
-[data-theme="light"]{
-  --bg:#f2ede4;--bg2:#ede8dd;--surface:#ffffff;--surface2:#f8f4ec;--surface3:#f0ebe0;
-  --border:#00000008;--border2:#00000014;--border3:#00000022;
-  --gold:#9a6f1e;--gold2:#c49038;--gold-glow:rgba(154,111,30,.15);
-  --text:#18150d;--text2:#3a3420;--muted:#8a8070;
-  --accent:#4e42c0;--red:#c42020;--teal:#177a76;--amber:#b56a10;--green:#1a7a3c;
-  --shadow:0 8px 28px rgba(0,0,0,.1);--shadow2:0 2px 10px rgba(0,0,0,.07);
-  --overlay:rgba(0,0,0,.55);--card-hover:#f0ebe0;
-}
-
-:root{--sidebar-w:240px;--header-h:64px}
-
-body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
-
-[data-theme="dark"] body::before{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-    radial-gradient(ellipse 60% 40% at 10% 5%,rgba(123,110,232,.08) 0%,transparent 60%),
-    radial-gradient(ellipse 50% 30% at 90% 90%,rgba(201,168,76,.06) 0%,transparent 60%),
-    radial-gradient(1.5px 1.5px at 20% 30%,rgba(255,255,255,.12) 0%,transparent 100%),
-    radial-gradient(1px 1px at 70% 15%,rgba(255,255,255,.1) 0%,transparent 100%),
-    radial-gradient(1px 1px at 50% 70%,rgba(255,255,255,.08) 0%,transparent 100%);
-}
-
-/* ── SCREENS ── */
-.screen{display:none;min-height:100vh;position:relative;z-index:1}
-.screen.active{display:flex;flex-direction:column}
-
-/* ── LOADING ── */
-#screen-loading{align-items:center;justify-content:center}
-.sigil{font-family:'Cormorant Garamond',serif;color:var(--gold);line-height:1;
-  filter:drop-shadow(0 0 18px var(--gold-glow))}
-.loader-ring{width:48px;height:48px;border:2px solid var(--border2);
-  border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin-top:20px}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* ── LOGIN ── */
-#screen-login{align-items:center;justify-content:center;padding:20px}
-.login-wrap{width:100%;max-width:400px}
-.login-brand{text-align:center;margin-bottom:32px}
-.login-brand .sigil{font-size:56px;display:block;margin-bottom:10px}
-.login-brand h1{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:400;color:var(--text)}
-.login-brand p{font-size:11px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-top:4px}
-.login-card{background:var(--surface);border:1px solid var(--border2);border-radius:20px;
-  padding:32px 28px;box-shadow:var(--shadow)}
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
-.field label{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:500}
-.field-input-wrap{position:relative}
-.field input{width:100%;background:var(--surface2);border:1.5px solid var(--border2);border-radius:12px;
-  padding:13px 16px;color:var(--text);font-size:15px;font-family:'DM Sans',sans-serif;
-  outline:none;transition:border .2s,background .2s;-webkit-appearance:none}
-.field input:focus{border-color:var(--gold);background:var(--surface3)}
-.field input::placeholder{color:var(--muted)}
-.err-msg{color:var(--red);font-size:13px;text-align:center;display:none;padding:6px 0 2px;animation:shake .4s}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.btn-primary{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));
-  color:#1a1208;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:600;
-  font-family:'DM Sans',sans-serif;cursor:pointer;transition:opacity .2s,transform .1s;margin-top:6px;
-  letter-spacing:.02em}
-.btn-primary:hover{opacity:.9}
-.btn-primary:active{transform:scale(.98)}
-.btn-primary:disabled{opacity:.5;cursor:not-allowed}
-.theme-fab{position:fixed;top:16px;right:16px;z-index:50;background:var(--surface);
-  border:1.5px solid var(--border2);border-radius:50%;width:42px;height:42px;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;
-  transition:all .2s;box-shadow:var(--shadow2)}
-.theme-fab:hover{border-color:var(--gold)}
-
-/* ── ERROR ── */
-#screen-error{align-items:center;justify-content:center;padding:20px}
-.mid-card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border2);
-  border-radius:20px;padding:36px 28px;box-shadow:var(--shadow);text-align:center}
-.mid-card .sigil{font-size:44px;display:block;margin-bottom:12px}
-.mid-card h2{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:400;margin-bottom:4px}
-.mid-card .sub{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.6}
-.btn-ghost{width:100%;background:transparent;border:1.5px solid var(--border2);color:var(--muted);
-  border-radius:12px;padding:12px;font-size:14px;font-family:'DM Sans',sans-serif;cursor:pointer;
-  margin-top:10px;transition:all .2s}
-.btn-ghost:hover{border-color:var(--red);color:var(--red)}
-.icon-large{font-size:52px;margin-bottom:16px}
-
-/* ══════════════════════════════════
-   DESKTOP LAYOUT (≥768px)
-══════════════════════════════════ */
-@media(min-width:768px){
-  #screen-app{flex-direction:row}
-  .sidebar{display:flex!important;flex-direction:column;width:var(--sidebar-w);
-    background:var(--surface);border-right:1px solid var(--border2);
-    padding:24px 0;position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0}
-  .sidebar-brand{padding:0 20px 24px;border-bottom:1px solid var(--border);margin-bottom:16px}
-  .sidebar-brand .sigil{font-size:32px;display:block;margin-bottom:6px}
-  .sidebar-brand h2{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:400;color:var(--gold)}
-  .sidebar-brand p{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
-  .sidebar-nav{flex:1;padding:0 10px}
-  .sidebar-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
-    cursor:pointer;transition:all .2s;color:var(--muted);font-size:14px;font-weight:500;
-    margin-bottom:4px;border:1.5px solid transparent}
-  .sidebar-item:hover{color:var(--text);background:var(--surface2)}
-  .sidebar-item.active{color:var(--gold);background:var(--surface2);border-color:var(--border2)}
-  .sidebar-item .si-icon{font-size:20px;width:28px;text-align:center;flex-shrink:0}
-  .sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);margin-top:auto}
-  .sidebar-footer-actions{display:flex;gap:8px}
-  .app-content{flex:1;min-width:0;overflow-y:auto}
-  .app-header{display:flex!important}
-  .bottom-nav{display:none!important}
-  .app-header{border-bottom:1px solid var(--border);padding:16px 24px;
-    display:flex;align-items:center;justify-content:space-between;
-    background:var(--bg);position:sticky;top:0;z-index:100}
-  .panel{padding:24px 28px}
-  .cards-grid{grid-template-columns:repeat(3,1fr)!important}
-}
-@media(min-width:1100px){
-  .cards-grid{grid-template-columns:repeat(4,1fr)!important}
-  :root{--sidebar-w:260px}
-}
-
-/* ── APP LAYOUT (mobile base) ── */
-#screen-app{padding-bottom:72px}
-.sidebar{display:none}
-.app-content{flex:1;min-width:0}
-
-.app-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;
-  position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border)}
-.app-header-left{display:flex;align-items:center;gap:10px}
-.header-logo-icon{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--gold)}
-.header-title{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--text);font-weight:400}
-.header-sub{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
-.header-actions{display:flex;gap:8px;align-items:center}
-.icon-btn{background:var(--surface);border:1.5px solid var(--border2);border-radius:50%;
-  width:38px;height:38px;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;font-size:16px;color:var(--muted);transition:all .2s;flex-shrink:0}
-.icon-btn:hover{border-color:var(--gold);color:var(--gold)}
-
-/* ── BOTTOM NAV (mobile) ── */
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--surface);
-  border-top:1px solid var(--border2);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
-  box-shadow:0 -6px 24px rgba(0,0,0,.2)}
-.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;
-  border-radius:10px;cursor:pointer;transition:all .2s;color:var(--muted);font-size:10px;
-  font-weight:500;letter-spacing:.01em;-webkit-user-select:none;user-select:none}
-.nav-item:hover{color:var(--text)}
-.nav-item.active{color:var(--gold)}
-.nav-item.active .nav-icon{background:var(--gold-glow)}
-.nav-icon{font-size:20px;width:36px;height:26px;display:flex;align-items:center;
-  justify-content:center;border-radius:8px;transition:all .2s}
-
-/* ── PANELS ── */
-.panel{display:none;padding:16px 14px;animation:fadeIn .2s ease}
-.panel.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-
-/* ── SEARCH ── */
-.search-bar{position:relative;margin-bottom:14px}
-.search-bar input{width:100%;background:var(--surface);border:1.5px solid var(--border2);
-  border-radius:14px;padding:12px 16px 12px 44px;color:var(--text);font-size:15px;
-  font-family:'DM Sans',sans-serif;outline:none;transition:border .2s;-webkit-appearance:none}
-.search-bar input:focus{border-color:var(--gold)}
-.search-bar input::placeholder{color:var(--muted)}
-.search-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:16px;
-  color:var(--muted);pointer-events:none}
-
-/* ── FILTER CHIPS ── */
-.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;
-  margin-bottom:14px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex-shrink:0;background:var(--surface);border:1.5px solid var(--border2);
-  border-radius:999px;padding:7px 16px;font-size:12px;font-weight:500;color:var(--muted);
-  cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;white-space:nowrap}
-.chip:active{transform:scale(.95)}
-.chip.active{background:var(--surface2);border-color:var(--gold);color:var(--gold)}
-
-/* ── CARDS GRID ── */
-.cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:480px){.cards-grid{grid-template-columns:repeat(3,1fr)}}
-.card-item{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;
-  padding:14px 12px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
-.card-item::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,
-  transparent 60%,rgba(255,255,255,.02));pointer-events:none}
-.card-item:hover{background:var(--card-hover);border-color:var(--border2);
-  transform:translateY(-2px);box-shadow:var(--shadow2)}
-.card-item:active{transform:scale(.97)}
-.card-suit{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
-.card-name{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--text);
-  margin-bottom:2px;line-height:1.2;font-weight:400}
-.card-name-vi{font-size:12px;color:var(--gold);margin-bottom:5px;font-weight:500}
-.card-keys{font-size:11px;color:var(--muted);line-height:1.5;display:-webkit-box;
-  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card-item.wands .card-name-vi{color:#e8634c}
-.card-item.cups .card-name-vi{color:#5aaee8}
-.card-item.swords .card-name-vi{color:#8fa0b0}
-.card-item.pentacles .card-name-vi{color:var(--amber)}
-.card-item.major .card-name-vi{color:var(--accent)}
-
-/* ── LENORMAND ── */
-.len-grid{display:grid;grid-template-columns:1fr;gap:10px}
-@media(min-width:500px){.len-grid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:900px){.len-grid{grid-template-columns:repeat(3,1fr)}}
-.len-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:18px}
-.len-badge{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);
-  border:1px solid var(--border2);border-radius:8px;padding:4px 12px;font-size:11px;
-  color:var(--gold);margin-bottom:10px;font-weight:600;letter-spacing:.05em}
-.len-name{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--text);
-  margin-bottom:2px;font-weight:400}
-.len-vn{font-size:12px;color:var(--muted);margin-bottom:12px;font-style:italic}
-.len-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.len-field{background:var(--surface2);border-radius:8px;padding:8px 10px}
-.len-field strong{display:block;font-size:9px;color:var(--gold);text-transform:uppercase;
-  letter-spacing:.1em;margin-bottom:3px;font-weight:600}
-.len-field span{font-size:12px;color:var(--text2);line-height:1.4}
-.len-field.full{grid-column:1/-1}
-
-/* ── YES/NO ── */
-.yn-wrap{max-width:600px}
-.yn-header{margin-bottom:20px}
-.yn-header h2{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:400;margin-bottom:4px}
-.yn-header p{font-size:13px;color:var(--muted)}
-.yn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.yn-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:18px 16px}
-.yn-nums{font-family:'Cormorant Garamond',serif;font-size:22px;margin-bottom:8px;font-weight:300}
-.yn-result{font-size:13px;color:var(--text2);line-height:1.5}
-.yn-result strong{color:var(--text);display:block;font-size:14px;margin-bottom:2px}
-.yn-yes .yn-nums{color:var(--teal)}.yn-wait .yn-nums{color:var(--amber)}
-.yn-chat .yn-nums{color:var(--accent)}.yn-soon .yn-nums{color:var(--gold2)}
-.yn-guide{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:18px}
-.yn-guide h4{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);
-  margin-bottom:12px;font-weight:600}
-.yn-guide li{font-size:13px;color:var(--muted);line-height:2.2;padding-left:4px;margin-left:16px}
-
-/* ── MODAL ── */
-.modal-overlay{position:fixed;inset:0;background:var(--overlay);z-index:500;
-  display:none;align-items:flex-end;justify-content:center;padding:0;backdrop-filter:blur(4px)}
-@media(min-width:640px){.modal-overlay{align-items:center;padding:24px}}
-.modal-overlay.open{display:flex;animation:fadeOverlay .2s}
-@keyframes fadeOverlay{from{opacity:0}to{opacity:1}}
-.modal{background:var(--surface);border:1px solid var(--border2);
-  border-radius:24px 24px 0 0;width:100%;max-height:90vh;overflow-y:auto;
-  padding:24px 22px 36px;position:relative;animation:slideUp .25s ease;
-  box-shadow:var(--shadow)}
-@media(min-width:640px){.modal{border-radius:24px;max-width:520px;max-height:88vh}}
-@keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
-.modal-drag{width:40px;height:4px;background:var(--border3);border-radius:2px;
-  margin:0 auto 22px}
-@media(min-width:640px){.modal-drag{display:none}}
-.modal-close{position:absolute;top:18px;right:18px;background:var(--surface2);
-  border:1px solid var(--border2);border-radius:50%;width:34px;height:34px;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);
-  font-size:20px;line-height:1;transition:all .2s;font-weight:300}
-.modal-close:hover{color:var(--text);border-color:var(--border3)}
-.modal-badge{display:inline-block;background:var(--surface2);border:1px solid var(--border2);
-  border-radius:6px;padding:4px 12px;font-size:11px;font-weight:600;letter-spacing:.08em;
-  text-transform:uppercase;margin-bottom:10px}
-.modal-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:400;
-  color:var(--text);margin-bottom:3px;line-height:1.1}
-.modal-vi{font-size:15px;color:var(--gold);margin-bottom:8px;font-weight:500}
-.modal-keywords{font-size:13px;color:var(--muted);margin-bottom:16px;
-  padding-bottom:16px;border-bottom:1px solid var(--border);line-height:1.6;font-style:italic}
-.modal-section{margin-bottom:16px}
-.modal-section h4{font-size:10px;text-transform:uppercase;letter-spacing:.12em;
-  color:var(--gold);margin-bottom:6px;font-weight:600;opacity:.8}
-.modal-section p{font-size:14px;color:var(--text2);line-height:1.7}
-.modal-divider{height:1px;background:var(--border);margin:16px 0}
-.modal-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;
-  border-top:1px solid var(--border)}
-.meta-pill{background:var(--surface2);border:1px solid var(--border);border-radius:10px;
-  padding:8px 14px;font-size:11px;color:var(--muted)}
-.meta-pill span{display:block;font-size:13px;color:var(--text);margin-top:3px;font-weight:500}
-
-/* ── ADMIN SCREEN ── */
-#screen-admin{padding-bottom:0}
-@media(min-width:768px){
-  #screen-admin{flex-direction:row}
-  .admin-sidebar{display:flex!important}
-  .admin-main{flex:1;overflow-y:auto;max-height:100vh}
-}
-.admin-sidebar{display:none;flex-direction:column;width:220px;background:var(--surface);
-  border-right:1px solid var(--border2);padding:20px 0;height:100vh;position:sticky;top:0;flex-shrink:0}
-.admin-sidebar-brand{padding:0 18px 20px;border-bottom:1px solid var(--border)}
-.admin-sidebar-brand .sigil{font-size:28px;color:var(--gold)}
-.admin-sidebar-brand h2{font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--gold);font-weight:400;margin-top:6px}
-.admin-sidebar-brand p{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
-.admin-header{background:var(--surface);border-bottom:1px solid var(--border2);
-  padding:16px 20px;display:flex;align-items:center;justify-content:space-between;
-  position:sticky;top:0;z-index:100}
-.admin-header-title{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold);font-weight:400}
-.admin-body{padding:20px;max-width:960px}
-.admin-section{background:var(--surface);border:1.5px solid var(--border2);
-  border-radius:18px;padding:20px;margin-bottom:16px}
-.admin-section h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;
-  color:var(--gold);margin-bottom:16px;font-weight:600;display:flex;align-items:center;gap:8px}
-.admin-section h3 .badge{background:var(--surface2);border:1px solid var(--border2);
-  border-radius:999px;padding:2px 10px;font-size:11px;color:var(--text2)}
-.user-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start;
-  padding:12px 0;border-bottom:1px solid var(--border)}
-.user-row:last-child{border-bottom:none;padding-bottom:0}
-.user-email{font-size:14px;color:var(--text);font-weight:500;word-break:break-all}
-.user-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}
-.status-badge{font-size:10px;padding:3px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
-.status-pending{background:rgba(244,168,54,.12);color:var(--amber);border:1px solid rgba(244,168,54,.25)}
-.status-approved{background:rgba(82,201,122,.12);color:var(--green);border:1px solid rgba(82,201,122,.25)}
-.status-denied{background:rgba(232,84,84,.12);color:var(--red);border:1px solid rgba(232,84,84,.25)}
-.status-locked{background:rgba(110,106,94,.12);color:var(--muted);border:1px solid rgba(110,106,94,.25)}
-.user-meta-text{font-size:11px;color:var(--muted)}
-.user-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:2px}
-.act-btn{border:1.5px solid var(--border2);border-radius:8px;padding:5px 12px;
-  font-size:11px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;
-  transition:all .2s;background:var(--surface2);color:var(--muted);white-space:nowrap}
-.act-btn:hover{opacity:.8}
-.act-btn.approve{border-color:rgba(82,201,122,.4);color:var(--green)}
-.act-btn.deny{border-color:rgba(232,84,84,.4);color:var(--red)}
-.act-btn.lock{border-color:rgba(244,168,54,.4);color:var(--amber)}
-.act-btn.del{border-color:rgba(232,84,84,.35);color:var(--red)}
-.admin-form{display:grid;grid-template-columns:1fr;gap:10px}
-@media(min-width:600px){.admin-form{grid-template-columns:1fr 1fr}}
-@media(min-width:600px){.admin-form .full{grid-column:1/-1}}
-.admin-input,.admin-select{background:var(--surface2);border:1.5px solid var(--border2);
-  border-radius:12px;padding:12px 16px;color:var(--text);font-size:14px;
-  font-family:'DM Sans',sans-serif;outline:none;width:100%;transition:border .2s;-webkit-appearance:none}
-.admin-select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236e6a5e'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 14px center}
-.admin-input:focus,.admin-select:focus{border-color:var(--gold)}
-.btn-small{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1208;
-  border:none;border-radius:10px;padding:11px 20px;font-size:13px;font-weight:600;
-  font-family:'DM Sans',sans-serif;cursor:pointer;transition:opacity .2s;white-space:nowrap}
-.btn-small:hover{opacity:.88}
-
-/* ── TOAST ── */
-.toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom) + 14px);
-  left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface3);
-  border:1px solid var(--border2);border-radius:14px;padding:11px 22px;font-size:13px;
-  color:var(--text);box-shadow:var(--shadow);opacity:0;transition:all .3s;z-index:900;
-  white-space:nowrap;pointer-events:none;font-weight:500}
-@media(min-width:768px){.toast{bottom:24px}}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast.success{border-color:rgba(82,201,122,.4);color:var(--green)}
-.toast.error{border-color:rgba(232,84,84,.4);color:var(--red)}
-
-/* ── EMPTY ── */
-.empty{text-align:center;padding:40px 20px;color:var(--muted)}
-.empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
-.empty p{font-size:13px}
-
-/* ── LOCKED ── */
-.locked-panel{display:flex;align-items:center;justify-content:center;
-  min-height:260px;flex-direction:column;gap:14px;color:var(--muted);text-align:center;padding:24px}
-.locked-panel .lock-icon{font-size:44px;opacity:.6}
-.locked-panel p{font-size:14px;line-height:1.7;max-width:240px}
-
-/* ── SECTION HEADING ── */
-.panel-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:400;
-  color:var(--text);margin-bottom:4px}
-.panel-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
-</style>
-</head>
-<body>
-
-<!-- LOADING -->
-<div id="screen-loading" class="screen active">
-  <div style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;min-height:100vh">
-    <div class="sigil" style="font-size:60px">✦</div>
-    <div class="loader-ring"></div>
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tra Cứu Bài Tarot</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .card-item {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .card-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      overflow-y: auto;
+    }
+    
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90%;
+      overflow-y: auto;
+    }
+    
+    .suit-wands { color: #E74C3C; }
+    .suit-cups { color: #3498DB; }
+    .suit-swords { color: #95A5A6; }
+    .suit-pentacles { color: #F39C12; }
+    .suit-major { color: #9B59B6; }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto"><!-- Header -->
+   <header class="py-8 px-6 text-center">
+    <h1 id="app-title" class="text-4xl font-bold mb-2">🔮 Tra Cứu Bài Tarot</h1>
+    <p id="app-subtitle" class="text-lg opacity-80">Tổng Hợp Làm Website: Huỳnh Công Thành</p>
+   </header><!-- Search Bar -->
+   <div class="px-6 pb-6 max-w-2xl mx-auto"><input type="text" id="search-input" placeholder="Tìm kiếm lá bài..." class="w-full px-6 py-4 rounded-full text-lg border-2 focus:outline-none focus:ring-2">
+   </div><!-- Filter Tabs -->
+   <div class="px-6 pb-6 max-w-4xl mx-auto">
+    <div class="flex flex-wrap gap-2 justify-center"><button class="filter-btn active px-6 py-2 rounded-full font-medium transition" data-filter="all">Tất cả (78)</button> <button class="filter-btn px-6 py-2 rounded-full font-medium transition" data-filter="major">Major Arcana (22)</button> <button class="filter-btn px-6 py-2 rounded-full font-medium transition" data-filter="wands">Wands (14)</button> <button class="filter-btn px-6 py-2 rounded-full font-medium transition" data-filter="cups">Cups (14)</button> <button class="filter-btn px-6 py-2 rounded-full font-medium transition" data-filter="swords">Swords (14)</button> <button class="filter-btn px-6 py-2 rounded-full font-medium transition" data-filter="pentacles">Pentacles (14)</button>
+    </div>
+   </div><!-- Cards Grid -->
+   <main class="px-6 pb-12 max-w-7xl mx-auto">
+    <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"><!-- Cards will be rendered here -->
+    </div>
+    <div id="no-results" class="text-center py-12 hidden">
+     <p class="text-xl opacity-60">Không tìm thấy lá bài nào</p>
+    </div>
+   </main><!-- Modal -->
+   <div id="modal" class="modal">
+    <div class="modal-content">
+     <div id="modal-body"><!-- Modal content will be rendered here -->
+     </div>
+    </div>
+   </div>
   </div>
-</div>
+  <script>
+    // Tarot card data (78 cards)
+    const tarotCards = [
+      // Major Arcana (22 cards)
+      { name: "The Fool", nameVi: "Kẻ Ngốc", number: "0", suit: "major", keywords: "Khởi đầu mới, Hồn nhiên, Tự do, Mạo hiểm", uprightMeaning: "Bắt đầu một hành trình mới, tinh thần phiêu lưu, sẵn sàng đón nhận những điều chưa biết. Đây là lúc để tin tưởng vào trực giác và bước ra khỏi vùng an toàn.", reversedMeaning: "Hành động thiếu suy nghĩ, liều lĩnh, không chuẩn bị kỹ càng. Cần thận trọng hơn trước khi đưa ra quyết định quan trọng.", element: "Không khí", astrology: "Thiên Vương tinh" },
+      { name: "The Magician", nameVi: "Nhà Ảo Thuật", number: "I", suit: "major", keywords: "Sức mạnh, Kỹ năng, Tập trung, Hành động", uprightMeaning: "Bạn có đầy đủ nguồn lực và kỹ năng để biến ước mơ thành hiện thực. Đây là lúc tập trung năng lượng và thể hiện khả năng của mình.", reversedMeaning: "Thiếu tập trung, lãng phí tài năng, sử dụng kỹ năng vào mục đích sai lầm. Cần xem xét lại động cơ và cách tiếp cận.", element: "Không khí", astrology: "Sao Thủy" },
+      { name: "The High Priestess", nameVi: "Nữ Tư Tế Tối Cao", number: "II", suit: "major", keywords: "Trực giác, Bí ẩn, Tiềm thức, Tri thức", uprightMeaning: "Lắng nghe tiếng nói bên trong, tin vào trực giác. Có những điều chưa được tiết lộ, hãy kiên nhẫn và quan sát.", reversedMeaning: "Bỏ qua trực giác, bí mật bị phơi bày, thiếu kết nối với bản thân. Cần dành thời gian để tĩnh tâm.", element: "Nước", astrology: "Mặt trăng" },
+      { name: "The Empress", nameVi: "Nữ Hoàng", number: "III", suit: "major", keywords: "Sinh sản, Nuôi dưỡng, Dồi dào, Vẻ đẹp", uprightMeaning: "Giai đoạn sinh sôi, phát triển và thịnh vượng. Sự nuôi dưỡng và chăm sóc mang lại kết quả tích cực.", reversedMeaning: "Phụ thuộc quá mức, bỏ bê bản thân, thiếu sáng tạo. Cần cân bằng giữa cho và nhận.", element: "Đất", astrology: "Sao Kim" },
+      { name: "The Emperor", nameVi: "Hoàng Đế", number: "IV", suit: "major", keywords: "Quyền lực, Cấu trúc, Kỷ luật, Ổn định", uprightMeaning: "Thiết lập trật tự và cấu trúc, lãnh đạo với sự tự tin. Kỷ luật và quyết đoán là chìa khóa thành công.", reversedMeaning: "Độc đoán, cứng nhắc, lạm dụng quyền lực. Cần linh hoạt hơn trong cách tiếp cận.", element: "Lửa", astrology: "Bạch Dương" },
+      { name: "The Hierophant", nameVi: "Giáo Hoàng", number: "V", suit: "major", keywords: "Truyền thống, Giáo dục, Niềm tin, Tuân thủ", uprightMeaning: "Học hỏi từ truyền thống, tìm kiếm hướng dẫn tâm linh. Tuân theo các quy tắc và giá trị đã được chứng minh.", reversedMeaning: "Phản kháng truyền thống, tư duy độc lập, phá vỡ quy tắc. Tìm con đường riêng của bản thân.", element: "Đất", astrology: "Kim Ngưu" },
+      { name: "The Lovers", nameVi: "Người Yêu", number: "VI", suit: "major", keywords: "Tình yêu, Lựa chọn, Hài hòa, Quan hệ", uprightMeaning: "Quan hệ sâu sắc, lựa chọn quan trọng về trái tim. Sự kết hợp hoàn hảo của hai yếu tố đối lập.", reversedMeaning: "Bất hòa trong quan hệ, lựa chọn sai lầm, thiếu cân bằng. Cần xem xét lại các mối quan hệ.", element: "Không khí", astrology: "Song Tử" },
+      { name: "The Chariot", nameVi: "Cỗ Xe", number: "VII", suit: "major", keywords: "Ý chí, Kiểm soát, Chiến thắng, Quyết tâm", uprightMeaning: "Tiến về phía trước với quyết tâm, vượt qua trở ngại. Kiểm soát các lực lượng đối lập để đạt mục tiêu.", reversedMeaning: "Mất kiểm soát, thiếu phương hướng, cản trở. Cần tập trung lại và tìm sự cân bằng.", element: "Nước", astrology: "Cự Giải" },
+      { name: "Strength", nameVi: "Sức Mạnh", number: "VIII", suit: "major", keywords: "Can đảm, Kiên nhẫn, Lòng trắc ẩn, Tự chủ", uprightMeaning: "Sức mạnh nội tại, kiểm soát cảm xúc bằng lòng trắc ẩn. Can đảm đối diện với thử thách.", reversedMeaning: "Yếu đuối, tự ti, thiếu kỷ luật. Cần tìm lại sự tự tin và sức mạnh bên trong.", element: "Lửa", astrology: "Sư Tử" },
+      { name: "The Hermit", nameVi: "Ẩn Sĩ", number: "IX", suit: "major", keywords: "Tìm kiếm, Chiêm nghiệm, Hướng dẫn, Cô đơn", uprightMeaning: "Thời gian tự soi xét và tìm kiếm chân lý. Rút lui để tìm sự thông thái từ bên trong.", reversedMeaning: "Cô lập quá mức, cô đơn, từ chối lời khuyên. Cần cân bằng giữa độc thân và kết nối.", element: "Đất", astrology: "Xử Nữ" },
+      { name: "Wheel of Fortune", nameVi: "Bánh Xe Vận Mệnh", number: "X", suit: "major", keywords: "Chu kỳ, Số phận, Thay đổi, May mắn", uprightMeaning: "Những thay đổi tích cực, chu kỳ mới bắt đầu. Đón nhận những cơ hội may mắn đến với bạn.", reversedMeaning: "Vận xui, kháng cự thay đổi, chu kỳ khó khăn. Nhớ rằng mọi thứ đều tạm thời.", element: "Lửa", astrology: "Sao Mộc" },
+      { name: "Justice", nameVi: "Công Lý", number: "XI", suit: "major", keywords: "Công bằng, Chân lý, Luật pháp, Nhân quả", uprightMeaning: "Quyết định công bằng, chân lý được tiết lộ. Hành động của bạn sẽ có hậu quả tương xứng.", reversedMeaning: "Bất công, thiên vị, tránh trách nhiệm. Cần đối diện với sự thật và hậu quả.", element: "Không khí", astrology: "Thiên Bình" },
+      { name: "The Hanged Man", nameVi: "Người Bị Treo", number: "XII", suit: "major", keywords: "Hy sinh, Buông bỏ, Góc nhìn mới, Tạm dừng", uprightMeaning: "Thời gian chờ đợi có ý nghĩa, nhìn mọi thứ từ góc độ khác. Hy sinh nhỏ để nhận lợi ích lớn hơn.", reversedMeaning: "Kháng cự, hy sinh vô ích, bế tắc. Cần thay đổi cách tiếp cận.", element: "Nước", astrology: "Sao Hải Vương" },
+      { name: "Death", nameVi: "Cái Chết", number: "XIII", suit: "major", keywords: "Kết thúc, Chuyển đổi, Tái sinh, Thay đổi", uprightMeaning: "Kết thúc một giai đoạn để bắt đầu giai đoạn mới. Chuyển đổi sâu sắc và tái sinh.", reversedMeaning: "Kháng cự thay đổi, sợ hãi, trì hoãn không thể tránh khỏi. Chấp nhận để tiến lên.", element: "Nước", astrology: "Bọ Cạp" },
+      { name: "Temperance", nameVi: "Tiết Độ", number: "XIV", suit: "major", keywords: "Cân bằng, Điều độ, Kiên nhẫn, Hòa hợp", uprightMeaning: "Tìm sự cân bằng và hài hòa trong cuộc sống. Kiên nhẫn và điều độ mang lại hòa bình.", reversedMeaning: "Mất cân bằng, thái quá, thiếu điều độ. Cần tìm lại trung tâm và sự ổn định.", element: "Lửa", astrology: "Nhân Mã" },
+      { name: "The Devil", nameVi: "Ác Quỷ", number: "XV", suit: "major", keywords: "Trói buộc, Nghiện, Vật chất, Mặt tối", uprightMeaning: "Bị trói buộc bởi ham muốn vật chất hoặc thói xấu. Nhận ra những gì đang kiểm soát bạn.", reversedMeaning: "Giải thoát, vượt qua nghiện ngập, tự do. Phá vỡ những xiềng xích tự đặt ra.", element: "Đất", astrology: "Ma Kết" },
+      { name: "The Tower", nameVi: "Tòa Tháp", number: "XVI", suit: "major", keywords: "Đảo lộn, Hỗn loạn, Mặc khải, Phá hủy", uprightMeaning: "Thay đổi đột ngột và cần thiết, phá hủy những gì không bền vững. Sau hỗn loạn là sự tái thiết.", reversedMeaning: "Tránh thảm họa, chống lại thay đổi, sợ hãi. Chấp nhận để xây dựng lại tốt hơn.", element: "Lửa", astrology: "Sao Hỏa" },
+      { name: "The Star", nameVi: "Ngôi Sao", number: "XVII", suit: "major", keywords: "Hy vọng, Cảm hứng, Bình an, Chữa lành", uprightMeaning: "Hy vọng sau bóng tối, cảm hứng và chữa lành. Niềm tin vào tương lai tươi sáng.", reversedMeaning: "Mất niềm tin, thất vọng, thiếu cảm hứng. Cần tìm lại hy vọng từ bên trong.", element: "Không khí", astrology: "Bảo Bình" },
+      { name: "The Moon", nameVi: "Mặt Trăng", number: "XVIII", suit: "major", keywords: "Ảo tưởng, Sợ hãi, Tiềm thức, Trực giác", uprightMeaning: "Ảo tưởng và sợ hãi, không rõ ràng. Tin vào trực giác để điều hướng qua sự mơ hồ.", reversedMeaning: "Giải tỏa nỗi sợ, sự thật được tiết lộ, rõ ràng hơn. Vượt qua ảo tưởng.", element: "Nước", astrology: "Song Ngư" },
+      { name: "The Sun", nameVi: "Mặt Trời", number: "XIX", suit: "major", keywords: "Vui vẻ, Thành công, Tích cực, Sức sống", uprightMeaning: "Niềm vui, thành công và năng lượng tích cực. Thời gian tỏa sáng và ăn mừng.", reversedMeaning: "Tạm thời u ám, chậm trễ trong thành công. Niềm vui vẫn đến, hãy kiên nhẫn.", element: "Lửa", astrology: "Mặt trời" },
+      { name: "Judgement", nameVi: "Phán Xét", number: "XX", suit: "major", keywords: "Phản tỉnh, Tha thứ, Tái sinh, Quyết định", uprightMeaning: "Đánh giá lại quá khứ, tha thứ và tiếp tục. Thức tỉnh tâm linh và tái sinh.", reversedMeaning: "Tự phán xét, không tha thứ, nghi ngờ bản thân. Cần tha thứ để tiến lên.", element: "Lửa", astrology: "Sao Diêm Vương" },
+      { name: "The World", nameVi: "Thế Giới", number: "XXI", suit: "major", keywords: "Hoàn thành, Thành tựu, Du lịch, Trọn vẹn", uprightMeaning: "Hoàn thành chu kỳ, đạt được mục tiêu. Cảm giác trọn vẹn và hài lòng.", reversedMeaning: "Chưa hoàn thành, thiếu đóng cửa, trì hoãn. Cần kết thúc trước khi bắt đầu mới.", element: "Đất", astrology: "Sao Thổ" },
+      
+      // Wands (14 cards)
+      { name: "Ace of Wands", nameVi: "Át Gậy", number: "Ace", suit: "wands", keywords: "Khởi đầu, Cảm hứng, Sáng tạo, Tiềm năng", uprightMeaning: "Cơ hội mới đầy cảm hứng, bùng nổ năng lượng sáng tạo. Bắt đầu dự án với nhiệt huyết.", reversedMeaning: "Thiếu động lực, trì hoãn, cơ hội bị bỏ lỡ. Cần tìm lại ngọn lửa đam mê.", element: "Lửa", astrology: "Bạch Dương, Sư Tử, Nhân Mã" },
+      { name: "Two of Wands", nameVi: "Hai Gậy", number: "2", suit: "wands", keywords: "Lập kế hoạch, Quyết định, Tiến bộ, Khám phá", uprightMeaning: "Lập kế hoạch cho tương lai, cân nhắc lựa chọn. Mở rộng tầm nhìn và khả năng.", reversedMeaning: "Thiếu kế hoạch, sợ thay đổi, bế tắc. Cần quyết định và hành động.", element: "Lửa", astrology: "Sao Hỏa trong Bạch Dương" },
+      { name: "Three of Wands", nameVi: "Ba Gậy", number: "3", suit: "wands", keywords: "Mở rộng, Tầm nhìn xa, Hợp tác, Tiến bộ", uprightMeaning: "Mở rộng phạm vi, nhìn về tương lai với hy vọng. Nỗ lực bắt đầu sinh trái.", reversedMeaning: "Chậm trễ, thiếu tầm nhìn, cơ hội bị cản trở. Cần kiên nhẫn.", element: "Lửa", astrology: "Mặt trời trong Bạch Dương" },
+      { name: "Four of Wands", nameVi: "Bốn Gậy", number: "4", suit: "wands", keywords: "Ăn mừng, Hài hòa, Nhà cửa, Cộng đồng", uprightMeaning: "Thời gian ăn mừng thành công, hòa hợp gia đình. Tạo nền tảng vững chắc.", reversedMeaning: "Bất hòa, thiếu ổn định, trì hoãn ăn mừng. Cần giải quyết xung đột.", element: "Lửa", astrology: "Sao Kim trong Bạch Dương" },
+      { name: "Five of Wands", nameVi: "Năm Gậy", number: "5", suit: "wands", keywords: "Xung đột, Cạnh tranh, Căng thẳng, Thử thách", uprightMeaning: "Cạnh tranh và xung đột nhỏ, ý kiến khác biệt. Học hỏi từ thử thách.", reversedMeaning: "Tránh xung đột, hòa giải, giảm căng thẳng. Tìm điểm chung.", element: "Lửa", astrology: "Sao Thổ trong Sư Tử" },
+      { name: "Six of Wands", nameVi: "Sáu Gậy", number: "6", suit: "wands", keywords: "Thành công, Công nhận, Tự tin, Chiến thắng", uprightMeaning: "Thành công được công nhận, tự tin và chiến thắng. Thời gian tỏa sáng.", reversedMeaning: "Tự cao, thất bại, thiếu công nhận. Cần khiêm tốn.", element: "Lửa", astrology: "Sao Mộc trong Sư Tử" },
+      { name: "Seven of Wands", nameVi: "Bảy Gậy", number: "7", suit: "wands", keywords: "Bảo vệ, Thử thách, Kiên trì, Lập trường", uprightMeaning: "Bảo vệ vị trí, đối mặt thử thách. Đứng vững trong niềm tin.", reversedMeaning: "Cảm thấy choáng ngợp, đầu hàng, thiếu tự tin. Cần củng cố.", element: "Lửa", astrology: "Sao Hỏa trong Sư Tử" },
+      { name: "Eight of Wands", nameVi: "Tám Gậy", number: "8", suit: "wands", keywords: "Tốc độ, Hành động, Tin tức, Du lịch", uprightMeaning: "Mọi thứ diễn ra nhanh chóng, tin tức tốt đến. Hành động và tiến triển.", reversedMeaning: "Chậm trễ, thiếu phương hướng, vội vàng. Cần kiên nhẫn.", element: "Lửa", astrology: "Sao Thủy trong Nhân Mã" },
+      { name: "Nine of Wands", nameVi: "Chín Gậy", number: "9", suit: "wands", keywords: "Kiên cường, Bền bỉ, Ranh giới, Phòng thủ", uprightMeaning: "Gần đích nhưng mệt mỏi, cần kiên trì. Thiết lập ranh giới bảo vệ.", reversedMeaning: "Kiệt sức, bỏ cuộc, quá phòng thủ. Cần nghỉ ngơi.", element: "Lửa", astrology: "Mặt trăng trong Nhân Mã" },
+      { name: "Ten of Wands", nameVi: "Mười Gậy", number: "10", suit: "wands", keywords: "Gánh nặng, Trách nhiệm, Căng thẳng, Hoàn thành", uprightMeaning: "Gánh nặng trách nhiệm, áp lực hoàn thành. Gần đạt mục tiêu nhưng mệt mỏi.", reversedMeaning: "Giao phó, giảm gánh nặng, sắp xếp lại ưu tiên. Học cách từ chối.", element: "Lửa", astrology: "Sao Thổ trong Nhân Mã" },
+      { name: "Page of Wands", nameVi: "Sứ Giả Gậy", number: "Page", suit: "wands", keywords: "Nhiệt tình, Khám phá, Tin tức, Tò mò", uprightMeaning: "Tin tức hứng thú, cơ hội mới để khám phá. Tinh thần nhiệt huyết và tò mò.", reversedMeaning: "Thiếu phương hướng, ý tưởng chưa chín chắn, tin tức xấu. Cần tập trung.", element: "Lửa", astrology: "Bạch Dương, Sư Tử, Nhân Mã" },
+      { name: "Knight of Wands", nameVi: "Hiệp Sĩ Gậy", number: "Knight", suit: "wands", keywords: "Hành động, Phiêu lưu, Bốc đồng, Năng lượng", uprightMeaning: "Hành động quyết liệt, phiêu lưu và thay đổi nhanh. Năng lượng dồi dào.", reversedMeaning: "Bốc đồng, thiếu kiên nhẫn, hành động liều lĩnh. Cần suy nghĩ trước khi hành động.", element: "Lửa", astrology: "Bạch Dương, Sư Tử, Nhân Mã" },
+      { name: "Queen of Wands", nameVi: "Nữ Hoàng Gậy", number: "Queen", suit: "wands", keywords: "Tự tin, Quyến rũ, Độc lập, Xã hội", uprightMeaning: "Tự tin và quyến rũ, lãnh đạo bằng sự nhiệt huyết. Độc lập nhưng ấm áp.", reversedMeaning: "Ghen tuông, bất an, kiểm soát. Cần cân bằng tự tin.", element: "Lửa", astrology: "Bạch Dương, Sư Tử, Nhân Mã" },
+      { name: "King of Wands", nameVi: "Vua Gậy", number: "King", suit: "wands", keywords: "Lãnh đạo, Tầm nhìn, Doanh nhân, Vinh dự", uprightMeaning: "Lãnh đạo tự nhiên, tầm nhìn rõ ràng. Thành đạt trong sự nghiệp.", reversedMeaning: "Độc đoán, bốc đồng, thiếu tự chủ. Cần kiểm soát cái tôi.", element: "Lửa", astrology: "Bạch Dương, Sư Tử, Nhân Mã" },
+      
+      // Cups (14 cards)
+      { name: "Ace of Cups", nameVi: "Át Chén", number: "Ace", suit: "cups", keywords: "Tình yêu mới, Cảm xúc, Trực giác, Sáng tạo", uprightMeaning: "Tình yêu mới nở rộ, cảm xúc tích cực tràn đầy. Mở lòng đón nhận.", reversedMeaning: "Cảm xúc bị kìm nén, bỏ lỡ cơ hội tình cảm. Cần chữa lành.", element: "Nước", astrology: "Cự Giải, Bọ Cạp, Song Ngư" },
+      { name: "Two of Cups", nameVi: "Hai Chén", number: "2", suit: "cups", keywords: "Đối tác, Kết nối, Hợp nhất, Tình yêu", uprightMeaning: "Quan hệ cân bằng và hài hòa, kết nối sâu sắc. Tình yêu và đối tác lý tưởng.", reversedMeaning: "Bất hòa, mất cân bằng, chia tay. Cần giao tiếp và hòa giải.", element: "Nước", astrology: "Sao Kim trong Cự Giải" },
+      { name: "Three of Cups", nameVi: "Ba Chén", number: "3", suit: "cups", keywords: "Ăn mừng, Tình bạn, Cộng đồng, Vui vẻ", uprightMeaning: "Ăn mừng với bạn bè, niềm vui được chia sẻ. Kết nối xã hội và hạnh phúc.", reversedMeaning: "Thừa độ, cô đơn, xung đột nhóm. Cần cân bằng xã hội.", element: "Nước", astrology: "Sao Thủy trong Cự Giải" },
+      { name: "Four of Cups", nameVi: "Bốn Chén", number: "4", suit: "cups", keywords: "Trầm ngẫm, Buồn chán, Cơ hội, Nội tâm", uprightMeaning: "Chiêm nghiệm, đánh giá lại. Có thể bỏ lỡ cơ hội do tập trung nội tâm.", reversedMeaning: "Thức tỉnh, chấp nhận, nhận ra cơ hội. Sẵn sàng tiếp tục.", element: "Nước", astrology: "Mặt trăng trong Cự Giải" },
+      { name: "Five of Cups", nameVi: "Năm Chén", number: "5", suit: "cups", keywords: "Mất mát, Hối tiếc, Thất vọng, Đau buồn", uprightMeaning: "Tập trung vào mất mát, hối tiếc về quá khứ. Thời gian đau buồn.", reversedMeaning: "Chấp nhận, tiếp tục, tha thứ. Nhìn về phía trước tích cực.", element: "Nước", astrology: "Sao Hỏa trong Bọ Cạp" },
+      { name: "Six of Cups", nameVi: "Sáu Chén", number: "6", suit: "cups", keywords: "Hồi ức, Hoài niệm, Quá khứ, Hồn nhiên", uprightMeaning: "Kỷ niệm đẹp về quá khứ, gặp lại người cũ. Tuổi thơ và hồn nhiên.", reversedMeaning: "Bị mắc kẹt trong quá khứ, cần tiếp tục. Thả bỏ hoài niệm.", element: "Nước", astrology: "Mặt trời trong Bọ Cạp" },
+      { name: "Seven of Cups", nameVi: "Bảy Chén", number: "7", suit: "cups", keywords: "Lựa chọn, Ảo tưởng, Mơ mộng, Khả năng", uprightMeaning: "Nhiều lựa chọn nhưng không rõ ràng, ảo tưởng và mơ mộng. Cần tỉnh táo.", reversedMeaning: "Rõ ràng, quyết định, thực tế. Thoát khỏi ảo tưởng.", element: "Nước", astrology: "Sao Kim trong Bọ Cạp" },
+      { name: "Eight of Cups", nameVi: "Tám Chén", number: "8", suit: "cups", keywords: "Rời bỏ, Tìm kiếm, Chuyển đổi, Ý nghĩa", uprightMeaning: "Rời bỏ điều không còn phục vụ, tìm kiếm ý nghĩa sâu hơn. Chuyển đổi cần thiết.", reversedMeaning: "Sợ thay đổi, bế tắc, trì hoãn. Cần can đảm rời đi.", element: "Nước", astrology: "Sao Thổ trong Song Ngư" },
+      { name: "Nine of Cups", nameVi: "Chín Chén", number: "9", suit: "cups", keywords: "Hài lòng, Ước mơ, Thỏa mãn, Niềm vui", uprightMeaning: "Ước mơ thành hiện thực, thỏa mãn và hạnh phúc. Lá bài 'ước muốn'.", reversedMeaning: "Thất vọng, thái quá, tự mãn. Cần cân bằng kỳ vọng.", element: "Nước", astrology: "Sao Mộc trong Song Ngư" },
+      { name: "Ten of Cups", nameVi: "Mười Chén", number: "10", suit: "cups", keywords: "Hạnh phúc, Gia đình, Hài hòa, Viên mãn", uprightMeaning: "Hạnh phúc gia đình, hài hòa trong quan hệ. Tình yêu và viên mãn.", reversedMeaning: "Bất hòa gia đình, mất kết nối, xung đột. Cần chữa lành.", element: "Nước", astrology: "Sao Hỏa trong Song Ngư" },
+      { name: "Page of Cups", nameVi: "Sứ Giả Chén", number: "Page", suit: "cups", keywords: "Tin tức tốt, Sáng tạo, Trực giác, Hồn nhiên", uprightMeaning: "Tin tức về tình cảm, cơ hội sáng tạo. Lắng nghe trực giác.", reversedMeaning: "Cảm xúc chưa chín chắn, tin tức thất vọng. Cần trưởng thành.", element: "Nước", astrology: "Cự Giải, Bọ Cạp, Song Ngư" },
+      { name: "Knight of Cups", nameVi: "Hiệp Sĩ Chén", number: "Knight", suit: "cups", keywords: "Lãng mạn, Quyến rũ, Đề nghị, Lý tưởng", uprightMeaning: "Đề nghị lãng mạn, theo đuổi cảm xúc. Quyến rũ và lý tưởng hóa.", reversedMeaning: "Hứa suông, không thực tế, thất vọng. Cần thực tế hơn.", element: "Nước", astrology: "Cự Giải, Bọ Cạp, Song Ngư" },
+      { name: "Queen of Cups", nameVi: "Nữ Hoàng Chén", number: "Queen", suit: "cups", keywords: "Trực giác, Nhạy cảm, Nuôi dưỡng, Thấu hiểu", uprightMeaning: "Trực giác mạnh mẽ, đồng cảm sâu sắc. Chăm sóc và thấu hiểu.", reversedMeaning: "Cảm xúc không ổn định, quá nhạy cảm, ranh giới mờ nhạt. Cần cân bằng.", element: "Nước", astrology: "Cự Giải, Bọ Cạp, Song Ngư" },
+      { name: "King of Cups", nameVi: "Vua Chén", number: "King", suit: "cups", keywords: "Cân bằng cảm xúc, Khôn ngoan, Kiểm soát, Đồng cảm", uprightMeaning: "Kiểm soát cảm xúc, khôn ngoan và cân bằng. Lãnh đạo bằng trái tim.", reversedMeaning: "Kiểm soát quá mức, lạnh lùng, bị kìm nén. Cần thể hiện cảm xúc.", element: "Nước", astrology: "Cự Giải, Bọ Cạp, Song Ngư" },
+      
+      // Swords (14 cards)
+      { name: "Ace of Swords", nameVi: "Át Kiếm", number: "Ace", suit: "swords", keywords: "Rõ ràng, Chân lý, Đột phá, Sức mạnh trí tuệ", uprightMeaning: "Suy nghĩ rõ ràng, đột phá về tư duy. Chân lý và công lý.", reversedMeaning: "Nhầm lẫn, thiếu rõ ràng, thông tin sai. Cần suy nghĩ kỹ.", element: "Không khí", astrology: "Song Tử, Thiên Bình, Bảo Bình" },
+      { name: "Two of Swords", nameVi: "Hai Kiếm", number: "2", suit: "swords", keywords: "Bế tắc, Quyết định khó, Tránh né, Cân bằng", uprightMeaning: "Quyết định khó khăn, tránh đối diện. Cần cân nhắc hai bên.", reversedMeaning: "Quyết định cuối cùng, thông tin mới, tiếp tục. Phá vỡ bế tắc.", element: "Không khí", astrology: "Mặt trăng trong Thiên Bình" },
+      { name: "Three of Swords", nameVi: "Ba Kiếm", number: "3", suit: "swords", keywords: "Đau khổ, Mất mát, Chia ly, Buồn bã", uprightMeaning: "Đau lòng, mất mát trong quan hệ. Thời gian đau buồn cần thiết.", reversedMeaning: "Chữa lành, tha thứ, vượt qua. Đau buồn đang giảm dần.", element: "Không khí", astrology: "Sao Thổ trong Thiên Bình" },
+      { name: "Four of Swords", nameVi: "Bốn Kiếm", number: "4", suit: "swords", keywords: "Nghỉ ngơi, Hồi phục, Trầm ngẫm, Tạm dừng", uprightMeaning: "Cần nghỉ ngơi và hồi phục, tạm dừng suy nghĩ. Thời gian chiêm nghiệm.", reversedMeaning: "Sẵn sàng hành động, phục hồi hoàn toàn. Trở lại cuộc sống.", element: "Không khí", astrology: "Sao Mộc trong Thiên Bình" },
+      { name: "Five of Swords", nameVi: "Năm Kiếm", number: "5", suit: "swords", keywords: "Xung đột, Thua cuộc, Bất hòa, Ích kỷ", uprightMeaning: "Thắng lợi rỗng tuếch, xung đột và bất hòa. Cần xem xét lại động cơ.", reversedMeaning: "Hòa giải, tha thứ, tiếp tục. Học từ xung đột.", element: "Không khí", astrology: "Sao Kim trong Bảo Bình" },
+      { name: "Six of Swords", nameVi: "Sáu Kiếm", number: "6", suit: "swords", keywords: "Chuyển đổi, Du lịch, Tiến lên, Chữa lành", uprightMeaning: "Rời bỏ khó khăn, chuyển đến nơi tốt hơn. Hành trình chữa lành.", reversedMeaning: "Kháng cự thay đổi, kẹt trong quá khứ. Cần tiếp tục.", element: "Không khí", astrology: "Sao Thủy trong Bảo Bình" },
+      { name: "Seven of Swords", nameVi: "Bảy Kiếm", number: "7", suit: "swords", keywords: "Lừa dối, Chiến lược, Tránh né, Ngoại giao", uprightMeaning: "Hành động bí mật, chiến lược thông minh. Cần thận trọng với lừa dối.", reversedMeaning: "Sự thật bị phơi bày, thú nhận, trung thực. Chấm dứt lừa dối.", element: "Không khí", astrology: "Mặt trăng trong Bảo Bình" },
+      { name: "Eight of Swords", nameVi: "Tám Kiếm", number: "8", suit: "swords", keywords: "Giới hạn, Nạn nhân, Bế tắc, Sợ hãi", uprightMeaning: "Cảm thấy mắc kẹt, giới hạn tự đặt ra. Sợ hãi và bế tắc.", reversedMeaning: "Giải phóng, trao quyền, rõ ràng. Thoát khỏi giới hạn.", element: "Không khí", astrology: "Sao Mộc trong Song Tử" },
+      { name: "Nine of Swords", nameVi: "Chín Kiếm", number: "9", suit: "swords", keywords: "Lo lắng, Ác mộng, Sợ hãi, Căng thẳng", uprightMeaning: "Lo lắng quá mức, mất ngủ. Nỗi sợ thường lớn hơn thực tế.", reversedMeaning: "Phục hồi, hy vọng, giảm lo lắng. Đối mặt với nỗi sợ.", element: "Không khí", astrology: "Sao Hỏa trong Song Tử" },
+      { name: "Ten of Swords", nameVi: "Mười Kiếm", number: "10", suit: "swords", keywords: "Kết thúc, Đau khổ, Phản bội, Bắt đầu mới", uprightMeaning: "Kết thúc đau đớn nhưng cần thiết. Đáy của chu kỳ trước khi bắt đầu mới.", reversedMeaning: "Phục hồi, tái sinh, thoát khỏi tồi tệ nhất. Sự tích cực quay trở lại.", element: "Không khí", astrology: "Mặt trời trong Song Tử" },
+      { name: "Page of Swords", nameVi: "Sứ Giả Kiếm", number: "Page", suit: "swords", keywords: "Tò mò, Giao tiếp, Tin tức, Cảnh giác", uprightMeaning: "Tò mò và sẵn sàng học, tin tức mới. Giao tiếp rõ ràng.", reversedMeaning: "Tin đồn, giao tiếp sai, tin tức xấu. Cần xác minh thông tin.", element: "Không khí", astrology: "Song Tử, Thiên Bình, Bảo Bình" },
+      { name: "Knight of Swords", nameVi: "Hiệp Sĩ Kiếm", number: "Knight", suit: "swords", keywords: "Hành động nhanh, Quyết đoán, Trực tiếp, Tham vọng", uprightMeaning: "Hành động nhanh và quyết đoán, trực tiếp. Theo đuổi mục tiêu tích cực.", reversedMeaning: "Vội vàng, hung hãn, thiếu suy nghĩ. Cần chậm lại.", element: "Không khí", astrology: "Song Tử, Thiên Bình, Bảo Bình" },
+      { name: "Queen of Swords", nameVi: "Nữ Hoàng Kiếm", number: "Queen", suit: "swords", keywords: "Rõ ràng, Độc lập, Thẳng thắn, Khách quan", uprightMeaning: "Tư duy rõ ràng và khách quan, độc lập. Giao tiếp trung thực.", reversedMeaning: "Lạnh lùng, khắt khe, thiếu đồng cảm. Cần cân bằng lý trí và cảm xúc.", element: "Không khí", astrology: "Song Tử, Thiên Bình, Bảo Bình" },
+      { name: "King of Swords", nameVi: "Vua Kiếm", number: "King", suit: "swords", keywords: "Trí tuệ, Công lý, Chân lý, Quyền lực trí tuệ", uprightMeaning: "Trí tuệ và công lý, tư duy logic. Lãnh đạo bằng lý trí.", reversedMeaning: "Lạm dụng quyền lực, thao túng, thiếu đồng cảm. Cần khôn ngoan hơn.", element: "Không khí", astrology: "Song Tử, Thiên Bình, Bảo Bình" },
+      
+      // Pentacles (14 cards)
+      { name: "Ace of Pentacles", nameVi: "Át Tiền", number: "Ace", suit: "pentacles", keywords: "Cơ hội mới, Thịnh vượng, Biểu hiện, Khởi đầu", uprightMeaning: "Cơ hội tài chính mới, khởi đầu thịnh vượng. Tiềm năng vật chất.", reversedMeaning: "Cơ hội bị bỏ lỡ, mất tài chính, thiếu lập kế hoạch. Cần cẩn thận.", element: "Đất", astrology: "Kim Ngưu, Xử Nữ, Ma Kết" },
+      { name: "Two of Pentacles", nameVi: "Hai Tiền", number: "2", suit: "pentacles", keywords: "Cân bằng, Linh hoạt, Ưu tiên, Thích nghi", uprightMeaning: "Cân bằng nhiều trách nhiệm, linh hoạt trong thay đổi. Quản lý thời gian.", reversedMeaning: "Quá tải, mất cân bằng, thiếu tổ chức. Cần sắp xếp ưu tiên.", element: "Đất", astrology: "Sao Mộc trong Ma Kết" },
+      { name: "Three of Pentacles", nameVi: "Ba Tiền", number: "3", suit: "pentacles", keywords: "Hợp tác, Kỹ năng, Làm việc nhóm, Học hỏi", uprightMeaning: "Làm việc nhóm thành công, thừa nhận kỹ năng. Hợp tác và học hỏi.", reversedMeaning: "Thiếu làm việc nhóm, xung đột, chất lượng kém. Cần cải thiện giao tiếp.", element: "Đất", astrology: "Sao Hỏa trong Ma Kết" },
+      { name: "Four of Pentacles", nameVi: "Bốn Tiền", number: "4", suit: "pentacles", keywords: "Bảo thủ, Kiểm soát, Bảo vệ, Keo kiệt", uprightMeaning: "Bảo vệ tài sản, bảo thủ với tài chính. An toàn nhưng có thể keo kiệt.", reversedMeaning: "Hào phóng, buông bỏ kiểm soát, chi tiêu quá mức. Cần cân bằng.", element: "Đất", astrology: "Mặt trời trong Ma Kết" },
+      { name: "Five of Pentacles", nameVi: "Năm Tiền", number: "5", suit: "pentacles", keywords: "Khó khăn tài chính, Mất mát, Cô lập, Nghèo khó", uprightMeaning: "Khó khăn tài chính, cảm thấy bị bỏ rơi. Cần tìm kiếm hỗ trợ.", reversedMeaning: "Phục hồi tài chính, tìm thấy hỗ trợ, cải thiện. Tình hình đang tốt lên.", element: "Đất", astrology: "Sao Thủy trong Kim Ngưu" },
+      { name: "Six of Pentacles", nameVi: "Sáu Tiền", number: "6", suit: "pentacles", keywords: "Hào phóng, Từ thiện, Chia sẻ, Cân bằng", uprightMeaning: "Cho và nhận, từ thiện và hào phóng. Chia sẻ của cải cân bằng.", reversedMeaning: "Ích kỷ, nợ nần, bất công trong tài chính. Cần xem xét lại việc cho nhận.", element: "Đất", astrology: "Mặt trăng trong Kim Ngưu" },
+      { name: "Seven of Pentacles", nameVi: "Bảy Tiền", number: "7", suit: "pentacles", keywords: "Kiên nhẫn, Đầu tư dài hạn, Đánh giá, Phần thưởng", uprightMeaning: "Đánh giá tiến độ, kiên nhẫn chờ kết quả. Đầu tư dài hạn.", reversedMeaning: "Thiếu kiên nhẫn, kết quả kém, lãng phí nỗ lực. Cần tái đánh giá.", element: "Đất", astrology: "Sao Thổ trong Kim Ngưu" },
+      { name: "Eight of Pentacles", nameVi: "Tám Tiền", number: "8", suit: "pentacles", keywords: "Thợ thủ công, Kỹ năng, Học tập, Chăm chỉ", uprightMeaning: "Làm việc chăm chỉ, phát triển kỹ năng. Cống hiến cho nghề nghiệp.", reversedMeaning: "Thiếu động lực, công việc kém chất lượng, lười biếng. Cần tập trung.", element: "Đất", astrology: "Mặt trời trong Xử Nữ" },
+      { name: "Nine of Pentacles", nameVi: "Chín Tiền", number: "9", suit: "pentacles", keywords: "Độc lập, Thịnh vượng, Sang trọng, Tự lực", uprightMeaning: "Thành công tài chính qua nỗ lực riêng, độc lập. Tận hưởng sang trọng.", reversedMeaning: "Phụ thuộc tài chính, thiếu kỷ luật, chi tiêu quá mức. Cần độc lập.", element: "Đất", astrology: "Sao Kim trong Xử Nữ" },
+      { name: "Ten of Pentacles", nameVi: "Mười Tiền", number: "10", suit: "pentacles", keywords: "Di sản, Gia đình, Ổn định, Giàu có", uprightMeaning: "Ổn định tài chính lâu dài, di sản gia đình. Giàu có và bảo đảm.", reversedMeaning: "Mất ổn định, xung đột gia đình, vấn đề tài chính. Cần chú ý.", element: "Đất", astrology: "Sao Thủy trong Xử Nữ" },
+      { name: "Page of Pentacles", nameVi: "Sứ Giả Tiền", number: "Page", suit: "pentacles", keywords: "Cơ hội, Học tập, Biểu hiện, Thực tế", uprightMeaning: "Cơ hội mới về tài chính hoặc học tập, khởi đầu thực tế. Đặt nền móng.", reversedMeaning: "Cơ hội bị bỏ lỡ, thiếu tập trung, trì hoãn. Cần cam kết.", element: "Đất", astrology: "Kim Ngưu, Xử Nữ, Ma Kết" },
+      { name: "Knight of Pentacles", nameVi: "Hiệp Sĩ Tiền", number: "Knight", suit: "pentacles", keywords: "Chăm chỉ, Đáng tin, Kiên định, Thực tế", uprightMeaning: "Tiếp cận thực tế và đáng tin cậy, làm việc chăm chỉ. Tiến bộ ổn định.", reversedMeaning: "Lười biếng, không đáng tin, cứng nhắc. Cần linh hoạt hơn.", element: "Đất", astrology: "Kim Ngưu, Xử Nữ, Ma Kết" },
+      { name: "Queen of Pentacles", nameVi: "Nữ Hoàng Tiền", number: "Queen", suit: "pentacles", keywords: "Nuôi dưỡng, Thực tế, Dồi dào, Bảo đảm", uprightMeaning: "Nuôi dưỡng và thực tế, tạo môi trường ấm áp. Bảo đảm và dồi dào.", reversedMeaning: "Bỏ bê bản thân, vật chất quá mức, bất an. Cần cân bằng.", element: "Đất", astrology: "Kim Ngưu, Xử Nữ, Ma Kết" },
+      { name: "King of Pentacles", nameVi: "Vua Tiền", number: "King", suit: "pentacles", keywords: "Thịnh vượng, Kinh doanh, Lãnh đạo, Ổn định", uprightMeaning: "Thành công trong kinh doanh, lãnh đạo tài chính. Thịnh vượng và ổn định.", reversedMeaning: "Tham lam, vật chất, thiếu đạo đức. Cần giá trị tinh thần.", element: "Đất", astrology: "Kim Ngưu, Xử Nữ, Ma Kết" }
+    ];
 
-<!-- LOGIN -->
-<div id="screen-login" class="screen">
-  <button class="theme-fab" onclick="toggleTheme()" id="theme-fab">☀️</button>
-  <div class="login-wrap">
-    <div class="login-brand">
-      <span class="sigil" style="font-size:60px">✦</span>
-      <h1>T-SHARE</h1>
-      <p>Hệ thống tra cứu bài bói</p>
-    </div>
-    <div class="login-card">
-      <div class="field">
-        <label>Email hoặc Tên đăng nhập</label>
-        <div class="field-input-wrap">
-          <input type="text" id="l-user" placeholder="email@example.com hoặc username" autocomplete="username"/>
-        </div>
-      </div>
-      <div class="field">
-        <label>Mật khẩu</label>
-        <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"/>
-      </div>
-      <div class="err-msg" id="l-err">⚠ Sai tài khoản hoặc mật khẩu</div>
-      <button class="btn-primary" id="login-btn" onclick="doLogin()">Đăng nhập</button>
-    </div>
-  </div>
-</div>
+    // Config management
+    const defaultConfig = {
+      background_color: "#f5f5f5",
+      surface_color: "#ffffff",
+      text_color: "#000000",
+      primary_action_color: "#9333ea",
+      secondary_action_color: "#e94560",
+      font_family: "system-ui",
+      font_size: 16,
+      app_title: "🔮 Tra Cứu Bài Tarot",
+      app_subtitle: "HUỲNH CÔNG THÀNH (T-SHARE)",
+      search_placeholder: "Tìm kiếm lá bài..."
+    };
 
-<!-- ERROR -->
-<div id="screen-error" class="screen" style="align-items:center;justify-content:center;padding:20px">
-  <button class="theme-fab" onclick="toggleTheme()">☀️</button>
-  <div class="mid-card">
-    <div class="icon-large">🚫</div>
-    <h2 style="color:var(--red)">Truy cập bị từ chối</h2>
-    <p class="sub" id="error-desc">Tài khoản của bạn đã bị từ chối. Liên hệ admin để biết thêm chi tiết.</p>
-    <button class="btn-ghost" onclick="doLogout()">Đăng xuất</button>
-  </div>
-</div>
+    let config = { ...defaultConfig };
+    let currentFilter = 'all';
+    let searchQuery = '';
 
-<!-- MAIN APP -->
-<div id="screen-app" class="screen">
-  <!-- Desktop Sidebar -->
-  <aside class="sidebar">
-    <div class="sidebar-brand">
-      <div class="sigil" style="font-size:30px">✦</div>
-      <h2>T-SHARE</h2>
-      <p>Tra Cứu Bài</p>
-    </div>
-    <nav class="sidebar-nav">
-      <div class="sidebar-item active" data-panel="tay" onclick="switchPanel('tay',this)">
-        <span class="si-icon">♠</span><span>Bài Tây</span>
-      </div>
-      <div class="sidebar-item" data-panel="tarot" onclick="switchPanel('tarot',this)">
-        <span class="si-icon">🔮</span><span>Tarot</span>
-      </div>
-      <div class="sidebar-item" data-panel="lenormand" onclick="switchPanel('lenormand',this)">
-        <span class="si-icon">🌿</span><span>Lenormand</span>
-      </div>
-      <div class="sidebar-item" data-panel="yesno" onclick="switchPanel('yesno',this)">
-        <span class="si-icon">⚖️</span><span>Yes / No</span>
-      </div>
-    </nav>
-    <div class="sidebar-footer">
-      <div class="sidebar-footer-actions">
-        <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Đổi giao diện">☀️</button>
-        <button class="icon-btn" onclick="doLogout()" title="Đăng xuất">↩</button>
-      </div>
-    </div>
-  </aside>
+    // Initialize SDK
+    async function onConfigChange(newConfig) {
+      config = { ...newConfig };
+      
+      const baseFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'system-ui, -apple-system, sans-serif';
+      const fontSize = config.font_size || defaultConfig.font_size;
+      
+      // Apply colors
+      document.getElementById('app').style.background = config.background_color || defaultConfig.background_color;
+      document.getElementById('app').style.color = config.text_color || defaultConfig.text_color;
+      
+      // Apply fonts
+      document.getElementById('app-title').style.fontFamily = `${baseFont}, ${baseFontStack}`;
+      document.getElementById('app-title').style.fontSize = `${fontSize * 2.5}px`;
+      document.getElementById('app-subtitle').style.fontFamily = `${baseFont}, ${baseFontStack}`;
+      document.getElementById('app-subtitle').style.fontSize = `${fontSize * 1.125}px`;
+      
+      document.querySelectorAll('input, button').forEach(el => {
+        el.style.fontFamily = `${baseFont}, ${baseFontStack}`;
+        el.style.fontSize = `${fontSize}px`;
+      });
+      
+      // Apply button colors
+      const searchInput = document.getElementById('search-input');
+      searchInput.style.borderColor = config.primary_action_color || defaultConfig.primary_action_color;
+      searchInput.style.fontFamily = `${baseFont}, ${baseFontStack}`;
+      searchInput.placeholder = config.search_placeholder || defaultConfig.search_placeholder;
+      
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.style.background = config.surface_color || defaultConfig.surface_color;
+        btn.style.color = config.text_color || defaultConfig.text_color;
+        if (btn.classList.contains('active')) {
+          btn.style.background = config.primary_action_color || defaultConfig.primary_action_color;
+          btn.style.color = '#ffffff';
+        }
+      });
+      
+      // Apply text
+      document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('app-subtitle').textContent = config.app_subtitle || defaultConfig.app_subtitle;
+      
+      // Re-render cards with new colors
+      renderCards();
+    }
 
-  <!-- Main Content -->
-  <div class="app-content">
-    <div class="app-header">
-      <div class="app-header-left">
-        <div class="header-logo-icon">✦</div>
-        <div>
-          <div class="header-title">T-SHARE</div>
-          <div class="header-sub">Tra Cứu Bài</div>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button class="icon-btn" onclick="toggleTheme()" id="theme-btn2" title="Đổi giao diện">☀️</button>
-        <button class="icon-btn" onclick="doLogout()" title="Đăng xuất">↩</button>
-      </div>
-    </div>
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.background_color || defaultConfig.background_color,
+              set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+            },
+            {
+              get: () => cfg.surface_color || defaultConfig.surface_color,
+              set: (v) => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+            },
+            {
+              get: () => cfg.text_color || defaultConfig.text_color,
+              set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+            },
+            {
+              get: () => cfg.primary_action_color || defaultConfig.primary_action_color,
+              set: (v) => { cfg.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }
+            },
+            {
+              get: () => cfg.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (v) => { cfg.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => cfg.font_family || defaultConfig.font_family,
+            set: (v) => { cfg.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+          },
+          fontSizeable: {
+            get: () => cfg.font_size || defaultConfig.font_size,
+            set: (v) => { cfg.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+          }
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ["app_title", cfg.app_title || defaultConfig.app_title],
+          ["app_subtitle", cfg.app_subtitle || defaultConfig.app_subtitle],
+          ["search_placeholder", cfg.search_placeholder || defaultConfig.search_placeholder]
+        ])
+      });
+    }
 
-    <!-- Bài Tây -->
-    <div id="panel-tay" class="panel active">
-      <div class="panel-title">Bài Tây</div>
-      <div class="panel-sub">52 lá bài Tây và ý nghĩa</div>
-      <div class="search-bar"><span class="search-icon">🔍</span><input id="tay-search" placeholder="Tìm lá bài Tây..."/></div>
-      <div class="chips" id="tay-suits">
-        <div class="chip active" data-suit="all">Tất cả</div>
-        <div class="chip" data-suit="Cơ">♥ Cơ</div>
-        <div class="chip" data-suit="Rô">♦ Rô</div>
-        <div class="chip" data-suit="Chuồn">♣ Chuồn</div>
-        <div class="chip" data-suit="Bích">♠ Bích</div>
-      </div>
-      <div class="cards-grid" id="tay-grid"></div>
-    </div>
-
-    <!-- Tarot -->
-    <div id="panel-tarot" class="panel">
-      <div class="panel-title">Tarot</div>
-      <div class="panel-sub">78 lá Tarot đầy đủ</div>
-      <div class="search-bar"><span class="search-icon">🔍</span><input id="tarot-search" placeholder="Tìm lá Tarot..."/></div>
-      <div class="chips" id="tarot-filters">
-        <div class="chip active" data-tf="all">Tất cả</div>
-        <div class="chip" data-tf="major">Major Arcana</div>
-        <div class="chip" data-tf="wands">Wands</div>
-        <div class="chip" data-tf="cups">Cups</div>
-        <div class="chip" data-tf="swords">Swords</div>
-        <div class="chip" data-tf="pentacles">Pentacles</div>
-      </div>
-      <div class="cards-grid" id="tarot-grid"></div>
-    </div>
-
-    <!-- Lenormand -->
-    <div id="panel-lenormand" class="panel">
-      <div class="panel-title">Lenormand</div>
-      <div class="panel-sub">36 lá Lenormand</div>
-      <div class="search-bar"><span class="search-icon">🔍</span><input id="len-search" placeholder="Tìm Lenormand..."/></div>
-      <div class="len-grid" id="len-grid"></div>
-    </div>
-
-    <!-- Yes/No -->
-    <div id="panel-yesno" class="panel">
-      <div class="yn-wrap">
-        <div class="yn-header">
-          <div class="panel-title">Bài Tây Yes / No</div>
-          <p class="panel-sub">Tra cứu ý nghĩa số bài theo phương pháp Yes/No</p>
-        </div>
-        <div class="yn-grid">
-          <div class="yn-card yn-yes">
-            <div class="yn-nums">Q · K · A</div>
-            <div class="yn-result"><strong>✅ Có — Chắc chắn</strong>Câu trả lời là Có, mạnh và rõ ràng</div>
-          </div>
-          <div class="yn-card yn-wait">
-            <div class="yn-nums">2 · 3 · 4</div>
-            <div class="yn-result"><strong>⏳ Chờ đợi</strong>Sớm muộn cũng có kết quả tốt</div>
-          </div>
-          <div class="yn-card yn-chat">
-            <div class="yn-nums">5 · 6 · 7 · 8</div>
-            <div class="yn-result"><strong>💬 Đang đàm phán</strong>Tình huống đang thay đổi</div>
-          </div>
-          <div class="yn-card yn-soon">
-            <div class="yn-nums">9 · 10</div>
-            <div class="yn-result"><strong>🌙 Sắp có kết quả</strong>Rất gần đích đến rồi</div>
-          </div>
-        </div>
-        <div class="yn-guide">
-          <h4>Hướng dẫn sử dụng</h4>
-          <ul>
-            <li>Xáo bài và rút 1 lá cho câu hỏi Yes/No</li>
-            <li>Nhìn vào số của lá bài (A=1, J=11, Q=12, K=13)</li>
-            <li>Tra vào bảng trên để xem đáp án tương ứng</li>
-            <li>Chất bài bổ sung thêm sắc thái và ngữ cảnh</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div><!-- /app-content -->
-
-  <!-- Mobile Bottom Nav -->
-  <nav class="bottom-nav">
-    <div class="nav-item active" data-panel="tay" onclick="switchPanel('tay',this)">
-      <div class="nav-icon">♠</div><span>Bài Tây</span>
-    </div>
-    <div class="nav-item" data-panel="tarot" onclick="switchPanel('tarot',this)">
-      <div class="nav-icon">🔮</div><span>Tarot</span>
-    </div>
-    <div class="nav-item" data-panel="lenormand" onclick="switchPanel('lenormand',this)">
-      <div class="nav-icon">🌿</div><span>Lenormand</span>
-    </div>
-    <div class="nav-item" data-panel="yesno" onclick="switchPanel('yesno',this)">
-      <div class="nav-icon">⚖️</div><span>Yes/No</span>
-    </div>
-  </nav>
-</div><!-- /screen-app -->
-
-<!-- ADMIN -->
-<div id="screen-admin" class="screen">
-  <aside class="admin-sidebar">
-    <div class="admin-sidebar-brand">
-      <div class="sigil" style="font-size:28px">✦</div>
-      <h2>Admin Panel</h2>
-      <p>T-SHARE · Bioverify</p>
-    </div>
-    <div style="padding:16px 10px;flex:1">
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;padding:0 10px;margin-bottom:8px">Quản lý</div>
-      <div style="display:flex;flex-direction:column;gap:4px">
-        <div class="sidebar-item active" style="font-size:13px"><span>👥</span>Người dùng</div>
-        <div class="sidebar-item" style="font-size:13px"><span>➕</span>Tạo tài khoản</div>
-      </div>
-    </div>
-    <div style="padding:16px 18px;border-top:1px solid var(--border)">
-      <div style="display:flex;gap:8px">
-        <button class="icon-btn" onclick="toggleTheme()">☀️</button>
-        <button class="icon-btn" onclick="doLogout()">↩</button>
-      </div>
-    </div>
-  </aside>
-  <div class="admin-main">
-    <div class="admin-header">
-      <div>
-        <div class="admin-header-title">⚙ Admin Panel</div>
-        <div style="font-size:11px;color:var(--muted)">T-SHARE · Bioverify</div>
-      </div>
-      <div style="display:flex;gap:8px">
-        <button class="icon-btn" onclick="toggleTheme()">☀️</button>
-        <button class="icon-btn" onclick="doLogout()">↩</button>
-      </div>
-    </div>
-    <div class="admin-body">
-
-      <!-- Create user -->
-      <div class="admin-section">
-        <h3>➕ Tạo tài khoản mới</h3>
-        <div class="admin-form">
-          <input class="admin-input" id="new-email" type="email" placeholder="Email người dùng"/>
-          <input class="admin-input" id="new-pass" type="password" placeholder="Mật khẩu (≥6 ký tự)"/>
-          <select class="admin-select full" id="new-access">
-            <option value="all">🌟 Full Access — Tất cả</option>
-            <option value="tay">♠ Bài Tây only</option>
-            <option value="tarot">🔮 Tarot only</option>
-            <option value="lenormand">🌿 Lenormand only</option>
-          </select>
-          <button class="btn-small full" onclick="adminCreateUser()">Tạo tài khoản</button>
-        </div>
-      </div>
-
-      <!-- All users -->
-      <div class="admin-section">
-        <h3>👥 Danh sách người dùng</h3>
-        <div id="users-list"><div class="empty"><div class="empty-icon">⏳</div><p>Đang tải...</p></div></div>
-      </div>
-    </div>
-  </div>
-</div><!-- /screen-admin -->
-
-<!-- MODAL -->
-<div class="modal-overlay" id="modal" onclick="closeModalIf(event)">
-  <div class="modal" id="modal-box">
-    <div class="modal-drag"></div>
-    <button class="modal-close" onclick="closeModal()">×</button>
-    <div id="modal-content"></div>
-  </div>
-</div>
-
-<!-- TOAST -->
-<div class="toast" id="toast"></div>
-
-<script>
-/* ═══════════════════════════════════
-   FIREBASE
-═══════════════════════════════════ */
-const firebaseConfig={
-  apiKey:"AIzaSyDtAU-Iqn-u39_mgkxRZ3fIF_Kyxqn-Gyg",
-  authDomain:"csdl-bio.firebaseapp.com",
-  databaseURL:"https://csdl-bio-default-rtdb.firebaseio.com",
-  projectId:"csdl-bio",
-  storageBucket:"csdl-bio.firebasestorage.app",
-  messagingSenderId:"568258817515",
-  appId:"1:568258817515:web:e5b7d7a0b42b25baa63dae"
-};
-firebase.initializeApp(firebaseConfig);
-const db=firebase.database();
-const auth=firebase.auth();
-
-const ADMIN_EMAIL='bioverify@googlegroups.com';
-const SUPERUSER_EMAIL='congthanh.edu.vn';
-
-// Username → email map (for username login)
-const USERNAME_MAP={'admin':'bioverify@googlegroups.com','thanh':'congthanh.edu.vn'};
-
-let currentUser=null,currentAccess=null,isAdmin=false;
-
-/* ═══════════════════════════════════
-   THEME
-═══════════════════════════════════ */
-function toggleTheme(){
-  const html=document.documentElement;
-  const isDark=html.getAttribute('data-theme')==='dark';
-  const next=isDark?'light':'dark';
-  html.setAttribute('data-theme',next);
-  const icon=isDark?'🌙':'☀️';
-  document.querySelectorAll('#theme-btn,#theme-btn2,.theme-fab').forEach(b=>{if(b)b.textContent=icon});
-  localStorage.setItem('theme',next);
-}
-(function(){
-  const saved=localStorage.getItem('theme')||'dark';
-  document.documentElement.setAttribute('data-theme',saved);
-  const icon=saved==='dark'?'☀️':'🌙';
-  document.querySelectorAll('#theme-btn,#theme-btn2,.theme-fab').forEach(b=>{if(b)b.textContent=icon});
-})();
-
-/* ═══════════════════════════════════
-   SCREENS
-═══════════════════════════════════ */
-function showScreen(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  const s=document.getElementById('screen-'+id);
-  if(s)s.classList.add('active');
-  const saved=localStorage.getItem('theme')||'dark';
-  const icon=saved==='dark'?'☀️':'🌙';
-  document.querySelectorAll('#theme-btn,#theme-btn2,.theme-fab').forEach(b=>{if(b)b.textContent=icon});
-}
-
-/* ═══════════════════════════════════
-   TOAST
-═══════════════════════════════════ */
-let toastTimer;
-function showToast(msg,type=''){
-  const t=document.getElementById('toast');
-  t.textContent=msg;t.className='toast '+(type||'');t.classList.add('show');
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3000);
-}
-
-/* ═══════════════════════════════════
-   LOGIN (email OR username)
-═══════════════════════════════════ */
-async function doLogin(){
-  let input=document.getElementById('l-user').value.trim();
-  const pass=document.getElementById('l-pass').value;
-  const btn=document.getElementById('login-btn');
-  const err=document.getElementById('l-err');
-  err.style.display='none';
-  if(!input||!pass){err.textContent='⚠ Vui lòng nhập đầy đủ thông tin';err.style.display='block';return;}
-
-  // Resolve username → email
-  let email=input;
-  if(!input.includes('@')){
-    const mapped=USERNAME_MAP[input.toLowerCase()];
-    if(mapped){email=mapped;}
-    else{
-      try{
-        const snap=await db.ref('usernames/'+input.toLowerCase()).once('value');
-        if(snap.val()){email=snap.val();}
-        else{err.textContent='⚠ Tên đăng nhập không tồn tại';err.style.display='block';return;}
-      }catch(e){
-        err.textContent='⚠ Không thể xác minh tên đăng nhập';err.style.display='block';return;
+    // Filter and render cards
+    function renderCards() {
+      const container = document.getElementById('cards-grid');
+      const noResults = document.getElementById('no-results');
+      
+      let filteredCards = tarotCards.filter(card => {
+        const matchesFilter = currentFilter === 'all' || card.suit === currentFilter;
+        const matchesSearch = !searchQuery || 
+          card.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          card.nameVi.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          card.keywords.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesFilter && matchesSearch;
+      });
+      
+      if (filteredCards.length === 0) {
+        container.innerHTML = '';
+        noResults.classList.remove('hidden');
+        return;
       }
+      
+      noResults.classList.add('hidden');
+      
+      const baseFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'system-ui, -apple-system, sans-serif';
+      const fontSize = config.font_size || defaultConfig.font_size;
+      
+      container.innerHTML = filteredCards.map(card => {
+        const suitClass = `suit-${card.suit}`;
+        return `
+          <div class="card-item p-6 rounded-xl cursor-pointer" 
+               style="background: ${config.surface_color || defaultConfig.surface_color}; font-family: ${baseFont}, ${baseFontStack};"
+               data-card-id="${card.name}">
+            <div class="flex items-center justify-between mb-3">
+              <span class="${suitClass} text-2xl font-bold">${card.number}</span>
+              <span class="text-sm" style="opacity: 0.5;">${card.suit === 'major' ? 'Major' : card.suit.charAt(0).toUpperCase() + card.suit.slice(1)}</span>
+            </div>
+            <h3 class="font-bold text-lg mb-1" style="font-size: ${fontSize * 1.25}px; color: ${config.text_color || defaultConfig.text_color};">${card.name}</h3>
+            <p class="text-sm mb-2" style="opacity: 0.6; color: ${config.text_color || defaultConfig.text_color}; font-size: ${fontSize * 0.875}px;">${card.nameVi}</p>
+            <p class="text-sm" style="opacity: 0.75; color: ${config.text_color || defaultConfig.text_color}; font-size: ${fontSize * 0.875}px;">${card.keywords}</p>
+          </div>
+        `;
+      }).join('');
+      
+      // Add click handlers
+      document.querySelectorAll('.card-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const cardName = item.dataset.cardId;
+          const card = tarotCards.find(c => c.name === cardName);
+          if (card) showCardDetail(card);
+        });
+      });
     }
-  }
 
-  btn.textContent='Đang đăng nhập...';btn.disabled=true;
-  try{
-    await auth.signInWithEmailAndPassword(email,pass);
-  }catch(e){
-    err.textContent='⚠ Sai tài khoản hoặc mật khẩu';err.style.display='block';
-    btn.textContent='Đăng nhập';btn.disabled=false;
-  }
-}
-document.getElementById('l-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
-document.getElementById('l-user').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('l-pass').focus()});
-
-async function doLogout(){
-  await auth.signOut();
-  currentUser=null;currentAccess=null;isAdmin=false;
-  document.getElementById('login-btn').textContent='Đăng nhập';
-  document.getElementById('login-btn').disabled=false;
-  showScreen('login');
-}
-
-/* ═══════════════════════════════════
-   AUTH STATE
-═══════════════════════════════════ */
-auth.onAuthStateChanged(async user=>{
-  if(!user){showScreen('login');return;}
-  currentUser=user;
-  const email=user.email;
-
-  if(email===ADMIN_EMAIL){isAdmin=true;showScreen('admin');loadAdminData();return;}
-  if(email===SUPERUSER_EMAIL){currentAccess='all';showScreen('app');renderAll();return;}
-
-  const snap=await db.ref('users/'+sanitizeEmail(email)).once('value');
-  const d=snap.val();
-  if(!d){
-    // Tự động tạo tài khoản với full access, không cần xét duyệt
-    await db.ref('users/'+sanitizeEmail(email)).set({email,status:'approved',access:'all',createdAt:Date.now()});
-    currentAccess='all';showScreen('app');renderAll();return;
-  }
-  if(d.status==='denied'){document.getElementById('error-desc').textContent='Tài khoản đã bị từ chối. Liên hệ admin.';showScreen('error');return;}
-  if(d.status==='locked'){document.getElementById('error-desc').textContent='Tài khoản đã bị khóa. Liên hệ admin.';showScreen('error');return;}
-  currentAccess=d.access||'all';
-  showScreen('app');renderAll();
-});
-
-function sanitizeEmail(e){return e.replace(/\./g,'_').replace(/@/g,'_at_')}
-
-/* ═══════════════════════════════════
-   PANEL SWITCHING
-═══════════════════════════════════ */
-function switchPanel(name,el){
-  if(!canAccess(name)){showLockedPanel(name);
-    document.querySelectorAll('.nav-item,.sidebar-item').forEach(n=>n.classList.remove('active'));
-    document.querySelectorAll(`[data-panel="${name}"]`).forEach(n=>n.classList.add('active'));
-    return;
-  }
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-item,.sidebar-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('panel-'+name).classList.add('active');
-  document.querySelectorAll(`[data-panel="${name}"]`).forEach(n=>n.classList.add('active'));
-}
-function canAccess(n){
-  if(currentAccess==='all')return true;
-  if(n==='yesno')return currentAccess==='tay'||currentAccess==='all';
-  return currentAccess===n;
-}
-function showLockedPanel(name){
-  const panel=document.getElementById('panel-'+name);
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  panel.classList.add('active');
-  panel.innerHTML=`<div class="locked-panel"><div class="lock-icon">🔒</div><p>Bạn không có quyền truy cập mục này.<br>Liên hệ admin để mở khóa.</p></div>`;
-}
-
-/* ═══════════════════════════════════
-   ADMIN
-═══════════════════════════════════ */
-function loadAdminData(){
-  db.ref('users').on('value',snap=>{renderAdminUsers(snap.val()||{})});
-}
-function renderAdminUsers(users){
-  const all=Object.values(users);
-  const uList=document.getElementById('users-list');
-  uList.innerHTML=all.length?all.map(u=>userRowHTML(u)).join(''):'<div class="empty"><div class="empty-icon">👤</div><p>Chưa có người dùng</p></div>';
-}
-function userRowHTML(u){
-  const sL={pending:'Chờ duyệt',approved:'Đã duyệt',denied:'Từ chối',locked:'Bị khóa'};
-  const sC={pending:'status-pending',approved:'status-approved',denied:'status-denied',locked:'status-locked'};
-  const aL={all:'Full Access',tay:'Bài Tây',tarot:'Tarot',lenormand:'Lenormand',none:'Chưa rõ'};
-  const key=sanitizeEmail(u.email);
-  let actions='';
-  if(u.status==='approved'){
-    actions=`<button class="act-btn lock" onclick="adminLock('${key}')">🔒 Khóa</button>
-             <button class="act-btn deny" onclick="adminDeny('${key}')">✗ Từ chối</button>
-             <button class="act-btn del" onclick="adminDelete('${key}')">🗑</button>`;
-  }else{
-    actions=`<button class="act-btn approve" onclick="adminRestore('${key}','${u.email}')">↩ Mở khóa</button>
-             <button class="act-btn del" onclick="adminDelete('${key}')">🗑</button>`;
-  }
-  return `<div class="user-row">
-    <div>
-      <div class="user-email">${u.email}</div>
-      <div class="user-meta">
-        <span class="status-badge ${sC[u.status]||'status-approved'}">${sL[u.status]||'Đã duyệt'}</span>
-        <span class="user-meta-text">Quyền: ${aL[u.access]||'Full'}</span>
-      </div>
-    </div>
-    <div class="user-actions">
-      <button class="act-btn" onclick="adminEditAccess('${key}','${u.email}','${u.access||'all'}')">✏</button>
-      ${actions}
-    </div>
-  </div>`;
-}
-async function adminRestore(key,email){
-  const access=await promptAccess();if(!access)return;
-  await db.ref('users/'+key).update({status:'approved',access});
-  showToast('✅ Đã mở khóa: '+email,'success');
-}
-async function adminDeny(key){
-  if(!confirm('Từ chối tài khoản này?'))return;
-  await db.ref('users/'+key).update({status:'denied'});showToast('Đã từ chối','error');
-}
-async function adminLock(key){
-  await db.ref('users/'+key).update({status:'locked'});showToast('Đã khóa tài khoản');
-}
-async function adminDelete(key){
-  if(!confirm('Xóa tài khoản này? Không thể hoàn tác!'))return;
-  await db.ref('users/'+key).remove();showToast('Đã xóa tài khoản');
-}
-async function adminEditAccess(key,email,cur){
-  openModal(`<div class="modal-badge" style="color:var(--gold)">Chỉnh quyền</div>
-    <div class="modal-title" style="font-size:20px;margin-bottom:16px">${email}</div>
-    <div class="modal-divider"></div>
-    <select class="admin-select" id="access-picker" style="margin:16px 0">
-      <option value="all" ${cur==='all'?'selected':''}>🌟 Full Access</option>
-      <option value="tay" ${cur==='tay'?'selected':''}>♠ Bài Tây only</option>
-      <option value="tarot" ${cur==='tarot'?'selected':''}>🔮 Tarot only</option>
-      <option value="lenormand" ${cur==='lenormand'?'selected':''}>🌿 Lenormand only</option>
-    </select>
-    <button class="btn-small" style="width:100%" onclick="saveAccess('${key}')">Lưu thay đổi</button>`);
-}
-async function saveAccess(key){
-  const val=document.getElementById('access-picker').value;
-  await db.ref('users/'+key).update({access:val});
-  closeModal();showToast('✅ Đã cập nhật quyền','success');
-}
-async function adminCreateUser(){
-  const email=document.getElementById('new-email').value.trim();
-  const pass=document.getElementById('new-pass').value;
-  const access=document.getElementById('new-access').value;
-  if(!email||!pass){showToast('Vui lòng điền đủ thông tin','error');return;}
-  try{
-    await auth.createUserWithEmailAndPassword(email,pass);
-    await db.ref('users/'+sanitizeEmail(email)).set({email,status:'approved',access,createdAt:Date.now()});
-    await auth.signInWithEmailAndPassword(ADMIN_EMAIL,'Thanh123@');
-    document.getElementById('new-email').value='';document.getElementById('new-pass').value='';
-    showToast('✅ Đã tạo: '+email,'success');
-  }catch(e){showToast('Lỗi: '+e.message,'error');}
-}
-function promptAccess(){
-  return new Promise(resolve=>{
-    openModal(`<div class="modal-badge" style="color:var(--gold)">Chọn quyền truy cập</div>
-      <div class="modal-title" style="font-size:22px;margin-bottom:16px">Quyền truy cập</div>
-      <div class="modal-divider"></div>
-      <select class="admin-select" id="prompt-access" style="margin:16px 0">
-        <option value="all">🌟 Full Access — Tất cả</option>
-        <option value="tay">♠ Bài Tây only</option>
-        <option value="tarot">🔮 Tarot only</option>
-        <option value="lenormand">🌿 Lenormand only</option>
-      </select>
-      <button class="btn-small" style="width:100%" onclick="const v=document.getElementById('prompt-access').value;closeModal();window._par(v);">Xác nhận</button>`);
-    window._par=resolve;
-  });
-}
-
-/* ═══════════════════════════════════
-   MODAL
-═══════════════════════════════════ */
-function openModal(html){
-  document.getElementById('modal-content').innerHTML=html;
-  document.getElementById('modal').classList.add('open');
-  document.body.style.overflow='hidden';
-}
-function closeModal(){document.getElementById('modal').classList.remove('open');document.body.style.overflow='';}
-function closeModalIf(e){if(e.target===document.getElementById('modal'))closeModal();}
-
-/* ═══════════════════════════════════
-   RENDER ALL
-═══════════════════════════════════ */
-function renderAll(){
-  renderTay();renderTarot();renderLen();
-  ['tarot','lenormand','yesno'].forEach(name=>{
-    if(!canAccess(name)){
-      document.querySelectorAll(`[data-panel="${name}"]`).forEach(n=>n.style.opacity='.4');
+    // Show card detail modal
+    function showCardDetail(card) {
+      const modal = document.getElementById('modal');
+      const modalBody = document.getElementById('modal-body');
+      const suitClass = `suit-${card.suit}`;
+      
+      const baseFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'system-ui, -apple-system, sans-serif';
+      const fontSize = config.font_size || defaultConfig.font_size;
+      
+      modalBody.innerHTML = `
+        <div class="p-8" style="font-family: ${baseFont}, ${baseFontStack};">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <span class="${suitClass} text-3xl font-bold">${card.number}</span>
+              <span class="ml-3 text-sm opacity-60" style="font-size: ${fontSize * 0.875}px;">${card.element} | ${card.astrology}</span>
+            </div>
+            <button id="close-modal" class="text-3xl opacity-60 hover:opacity-100 transition" 
+                    style="color: ${config.secondary_action_color || defaultConfig.secondary_action_color};">×</button>
+          </div>
+          
+          <h2 class="text-3xl font-bold mb-2" style="font-size: ${fontSize * 2}px; color: ${config.text_color || defaultConfig.text_color};">${card.name}</h2>
+          <p class="text-xl opacity-70 mb-4" style="font-size: ${fontSize * 1.25}px; color: ${config.text_color || defaultConfig.text_color};">${card.nameVi}</p>
+          <p class="text-lg font-medium mb-6" style="color: ${config.primary_action_color || defaultConfig.primary_action_color}; font-size: ${fontSize * 1.125}px;">${card.keywords}</p>
+          
+          <div class="mb-6">
+            <h3 class="text-xl font-bold mb-2" style="font-size: ${fontSize * 1.5}px; color: ${config.text_color || defaultConfig.text_color};">⬆️ Nghĩa Xuôi</h3>
+            <p class="opacity-90 leading-relaxed" style="color: ${config.text_color || defaultConfig.text_color}; font-size: ${fontSize}px;">${card.uprightMeaning}</p>
+          </div>
+          
+          <div>
+            <h3 class="text-xl font-bold mb-2" style="font-size: ${fontSize * 1.5}px; color: ${config.text_color || defaultConfig.text_color};">⬇️ Nghĩa Ngược</h3>
+            <p class="opacity-90 leading-relaxed" style="color: ${config.text_color || defaultConfig.text_color}; font-size: ${fontSize}px;">${card.reversedMeaning}</p>
+          </div>
+        </div>
+      `;
+      
+      modal.classList.add('active');
+      
+      document.getElementById('close-modal').addEventListener('click', () => {
+        modal.classList.remove('active');
+      });
+      
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.remove('active');
+        }
+      });
     }
-  });
-}
 
-/* ═══════════════════════════════════
-   BÀI TÂY
-═══════════════════════════════════ */
-const tayData=[
-  {name:'Át Cơ',suit:'Cơ',desc:'Tình yêu mãnh liệt, khởi đầu mới, tin vui trong tình cảm. Biểu tượng của trái tim bùng cháy.'},
-  {name:'K Cơ',suit:'Cơ',desc:'Người đàn ông mạnh mẽ, tốt bụng, đáng tin cậy. Lãnh đạo bằng trái tim.'},
-  {name:'Q Cơ',suit:'Cơ',desc:'Người phụ nữ hiền lành, ấm áp, giàu tình cảm. Người nuôi dưỡng và chăm sóc.'},
-  {name:'J Cơ',suit:'Cơ',desc:'Người trẻ tuổi nhiệt huyết, mang lại may mắn, tốt bụng và hào phóng.'},
-  {name:'10 Cơ',suit:'Cơ',desc:'Hạnh phúc viên mãn, gia đình đoàn tụ, tình yêu đạt đến đỉnh cao.'},
-  {name:'9 Cơ',suit:'Cơ',desc:'Niềm vui và sự hài lòng, ước nguyện thành hiện thực, tình cảm thỏa mãn.'},
-  {name:'8 Cơ',suit:'Cơ',desc:'Gia đình, tổ ấm, sự bình yên nội tâm. Môi trường yêu thương an toàn.'},
-  {name:'7 Cơ',suit:'Cơ',desc:'Lãng mạn mới nở, rung động đầu đời, tình cảm chớm nở nhẹ nhàng.'},
-  {name:'6 Cơ',suit:'Cơ',desc:'Hòa thuận trong mối quan hệ, kỷ niệm đẹp, quá khứ tình cảm tốt lành.'},
-  {name:'5 Cơ',suit:'Cơ',desc:'Giao tiếp và hẹn hò, kết nối xã hội, tìm kiếm tình yêu tích cực.'},
-  {name:'4 Cơ',suit:'Cơ',desc:'Hạnh phúc gia đình, nền tảng vững chắc, ổn định trong tình cảm.'},
-  {name:'3 Cơ',suit:'Cơ',desc:'Khởi đầu mối quan hệ, tình cảm mới chớm nở, ba người cùng vui.'},
-  {name:'2 Cơ',suit:'Cơ',desc:'Cam kết, hôn nhân, sự kết hợp hai tâm hồn. Đối tác tình cảm lý tưởng.'},
-  {name:'Át Rô',suit:'Rô',desc:'Khởi đầu mới về tài chính, tin vui tiền bạc, cơ hội đầu tư sáng giá.'},
-  {name:'K Rô',suit:'Rô',desc:'Người đàn ông giàu có, thành đạt, thực tế. Nhà lãnh đạo tài chính xuất sắc.'},
-  {name:'Q Rô',suit:'Rô',desc:'Người phụ nữ thực tế, khéo léo tài chính, biết quản lý nguồn lực.'},
-  {name:'J Rô',suit:'Rô',desc:'Người trẻ tiềm năng, đầy tham vọng. Cơ hội từ người trẻ tuổi.'},
-  {name:'10 Rô',suit:'Rô',desc:'Thành công lớn về tài chính, dồi dào của cải. Đỉnh cao vật chất.'},
-  {name:'9 Rô',suit:'Rô',desc:'Thành công đầu tư, lợi nhuận tốt. Gần đạt mục tiêu tài chính.'},
-  {name:'8 Rô',suit:'Rô',desc:'Tin tức tài chính tích cực, giao dịch thuận lợi. Tin vui công việc.'},
-  {name:'7 Rô',suit:'Rô',desc:'Cơ hội mới về tiền bạc, bước ngoặt nghề nghiệp cần nắm bắt.'},
-  {name:'6 Rô',suit:'Rô',desc:'Công việc ổn định, thu nhập đều đặn. Tài chính cân bằng ổn định.'},
-  {name:'5 Rô',suit:'Rô',desc:'Cơ hội nhỏ cần nắm bắt nhanh. Thương lượng tài chính đang diễn ra.'},
-  {name:'4 Rô',suit:'Rô',desc:'Ổn định tài chính, nền tảng vật chất vững chắc, tiết kiệm hiệu quả.'},
-  {name:'3 Rô',suit:'Rô',desc:'Dự án mới khởi động, hợp tác kinh doanh đầy hứa hẹn.'},
-  {name:'2 Rô',suit:'Rô',desc:'Hợp tác tài chính, chia sẻ lợi ích, hai bên cùng có lợi.'},
-  {name:'Át Chuồn',suit:'Chuồn',desc:'Tham vọng lớn, cơ hội vàng trong sự nghiệp, bắt đầu dự án tiềm năng.'},
-  {name:'K Chuồn',suit:'Chuồn',desc:'Người đàn ông thông minh, lý trí, có tầm ảnh hưởng rộng.'},
-  {name:'Q Chuồn',suit:'Chuồn',desc:'Người phụ nữ sáng tạo, cởi mở, tiến bộ, đam mê đổi mới.'},
-  {name:'J Chuồn',suit:'Chuồn',desc:'Người trẻ năng động, học hỏi nhanh, tiếp thu cái mới tốt.'},
-  {name:'10 Chuồn',suit:'Chuồn',desc:'Thành công công việc, đỉnh cao sự nghiệp, hoàn thành mục tiêu lớn.'},
-  {name:'9 Chuồn',suit:'Chuồn',desc:'Thành tựu dự án, kết quả xứng đáng với nỗ lực bỏ ra.'},
-  {name:'8 Chuồn',suit:'Chuồn',desc:'Nỗ lực được đền đáp, bứt phá vươn lên tầm cao mới.'},
-  {name:'7 Chuồn',suit:'Chuồn',desc:'Cải thiện kỹ năng, tự hoàn thiện bản thân, phát triển đều đặn.'},
-  {name:'6 Chuồn',suit:'Chuồn',desc:'Chăm chỉ làm việc, kết quả dần hiện ra, kiên trì sẽ thành công.'},
-  {name:'5 Chuồn',suit:'Chuồn',desc:'Đổi mới tư duy, thử nghiệm hướng đi mới, táo bạo sáng tạo.'},
-  {name:'4 Chuồn',suit:'Chuồn',desc:'Ổn định công việc, môi trường làm việc tốt, team hòa thuận.'},
-  {name:'3 Chuồn',suit:'Chuồn',desc:'Dự án mới có tiềm năng, bước đầu thực hiện kế hoạch.'},
-  {name:'2 Chuồn',suit:'Chuồn',desc:'Hợp tác hiệu quả, cộng tác cùng nhau để đạt mục tiêu.'},
-  {name:'Át Bích',suit:'Bích',desc:'Kết thúc hoặc chuyển đổi lớn, thử thách quan trọng cần vượt qua.'},
-  {name:'K Bích',suit:'Bích',desc:'Người đàn ông cứng rắn, khó tiếp cận, cần cẩn thận trong giao tiếp.'},
-  {name:'Q Bích',suit:'Bích',desc:'Người phụ nữ gây mâu thuẫn, phức tạp. Cần thận trọng.'},
-  {name:'J Bích',suit:'Bích',desc:'Người trẻ gây rắc rối, thiếu chín chắn. Cẩn thận với người này.'},
-  {name:'10 Bích',suit:'Bích',desc:'Khó khăn lớn nhất, áp lực từ nhiều phía. Cần sức mạnh vượt qua.'},
-  {name:'9 Bích',suit:'Bích',desc:'Căng thẳng, lo âu đêm khuya. Cần tìm hỗ trợ từ bên ngoài.'},
-  {name:'8 Bích',suit:'Bích',desc:'Tin buồn, trì hoãn, bế tắc tạm thời. Cần kiên nhẫn chờ đợi.'},
-  {name:'7 Bích',suit:'Bích',desc:'Bất an, không chắc chắn về quyết định. Cần suy nghĩ kỹ hơn.'},
-  {name:'6 Bích',suit:'Bích',desc:'Thử thách đang đến gần. Cần chuẩn bị kỹ lưỡng để đối phó.'},
-  {name:'5 Bích',suit:'Bích',desc:'Áp lực và mâu thuẫn cần giải quyết dứt điểm, tránh để kéo dài.'},
-  {name:'4 Bích',suit:'Bích',desc:'Trì hoãn bắt buộc, thời gian chờ đợi kéo dài. Nghỉ ngơi phục hồi.'},
-  {name:'3 Bích',suit:'Bích',desc:'Mâu thuẫn nhỏ, hiểu lầm cần được làm rõ ngay.'},
-  {name:'2 Bích',suit:'Bích',desc:'Chia tay, kết thúc mối quan hệ. Đường ai nấy đi.'},
-];
-const suitIcons={Cơ:'♥',Rô:'♦',Chuồn:'♣',Bích:'♠'};
-const suitColors2={Cơ:'#e85454',Rô:'#e87a54',Chuồn:'#52c97a',Bích:'#8fa0b0'};
-let tayCurrentSuit='all';
+    // Search handler
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderCards();
+    });
 
-function renderTay(){
-  const q=document.getElementById('tay-search').value.toLowerCase();
-  const grid=document.getElementById('tay-grid');
-  const filtered=tayData.filter(c=>(tayCurrentSuit==='all'||c.suit===tayCurrentSuit)&&c.name.toLowerCase().includes(q));
-  grid.innerHTML=filtered.length?filtered.map(c=>`
-    <div class="card-item" onclick='openTayModal(${JSON.stringify(c)})'>
-      <div class="card-suit" style="color:${suitColors2[c.suit]}">${suitIcons[c.suit]} ${c.suit}</div>
-      <div class="card-name">${c.name}</div>
-      <div class="card-name-vi" style="color:${suitColors2[c.suit]}">${c.name.split(' ').slice(1).join(' ')||c.name}</div>
-      <div class="card-keys">${c.desc}</div>
-    </div>`).join(''):'<div class="empty" style="grid-column:1/-1"><p>Không tìm thấy lá bài nào</p></div>';
-}
-function openTayModal(c){
-  openModal(`
-    <div class="modal-badge" style="color:${suitColors2[c.suit]}">${suitIcons[c.suit]} ${c.suit}</div>
-    <div class="modal-title">${c.name}</div>
-    <div class="modal-keywords">Lá bài trong bộ ${c.suit}</div>
-    <div class="modal-section"><h4>Ý nghĩa</h4><p>${c.desc}</p></div>
-    <div class="modal-meta">
-      <div class="meta-pill">Chất<span>${suitIcons[c.suit]} ${c.suit}</span></div>
-      <div class="meta-pill">Lá bài<span>${c.name}</span></div>
-    </div>`);
-}
-document.getElementById('tay-search').addEventListener('input',renderTay);
-document.querySelectorAll('#tay-suits .chip').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    document.querySelectorAll('#tay-suits .chip').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');tayCurrentSuit=btn.dataset.suit;renderTay();
-  });
-});
+    // Filter handlers
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('active');
+          b.style.background = config.surface_color || defaultConfig.surface_color;
+          b.style.color = config.text_color || defaultConfig.text_color;
+        });
+        btn.classList.add('active');
+        btn.style.background = config.primary_action_color || defaultConfig.primary_action_color;
+        btn.style.color = '#ffffff';
+        
+        currentFilter = btn.dataset.filter;
+        renderCards();
+      });
+    });
 
-/* ═══════════════════════════════════
-   TAROT DATA
-═══════════════════════════════════ */
-const tarotCards=[
-  {name:"The Fool",nameVi:"Kẻ Ngốc",number:"0",suit:"major",keywords:"Khởi đầu mới, Hồn nhiên, Tự do, Mạo hiểm",uprightMeaning:"Bắt đầu hành trình mới, tinh thần phiêu lưu, sẵn sàng đón nhận những điều chưa biết. Bước nhảy tin tưởng vào tương lai.",reversedMeaning:"Hành động thiếu suy nghĩ, liều lĩnh, không chuẩn bị kỹ. Bỏ lỡ cơ hội vì lo sợ.",element:"Không khí",astrology:"Thiên Vương tinh"},
-  {name:"The Magician",nameVi:"Nhà Ảo Thuật",number:"I",suit:"major",keywords:"Sức mạnh, Kỹ năng, Tập trung, Hành động",uprightMeaning:"Bạn có đủ nguồn lực để biến ước mơ thành hiện thực. Tập trung và thể hiện khả năng của mình.",reversedMeaning:"Thiếu tập trung, lãng phí tài năng, thao túng người khác.",element:"Không khí",astrology:"Sao Thủy"},
-  {name:"The High Priestess",nameVi:"Nữ Tư Tế Tối Cao",number:"II",suit:"major",keywords:"Trực giác, Bí ẩn, Tiềm thức, Tri thức",uprightMeaning:"Lắng nghe tiếng nói bên trong, tin vào trực giác. Có điều chưa được tiết lộ đang chờ bạn khám phá.",reversedMeaning:"Bỏ qua trực giác, bí mật bị phơi bày, thông tin bị giữ lại.",element:"Nước",astrology:"Mặt trăng"},
-  {name:"The Empress",nameVi:"Nữ Hoàng",number:"III",suit:"major",keywords:"Sinh sản, Nuôi dưỡng, Dồi dào, Vẻ đẹp",uprightMeaning:"Giai đoạn sinh sôi và thịnh vượng. Sự nuôi dưỡng mang lại kết quả tích cực, sáng tạo nở rộ.",reversedMeaning:"Phụ thuộc quá mức, bỏ bê bản thân, trì trệ sáng tạo.",element:"Đất",astrology:"Sao Kim"},
-  {name:"The Emperor",nameVi:"Hoàng Đế",number:"IV",suit:"major",keywords:"Quyền lực, Cấu trúc, Kỷ luật, Ổn định",uprightMeaning:"Thiết lập trật tự và cấu trúc, lãnh đạo tự tin với tầm nhìn dài hạn.",reversedMeaning:"Độc đoán, cứng nhắc, lạm dụng quyền lực, thiếu linh hoạt.",element:"Lửa",astrology:"Bạch Dương"},
-  {name:"The Hierophant",nameVi:"Giáo Hoàng",number:"V",suit:"major",keywords:"Truyền thống, Giáo dục, Niềm tin, Tuân thủ",uprightMeaning:"Học hỏi từ truyền thống, tìm kiếm hướng dẫn tâm linh, tuân theo các giá trị đã được kiểm chứng.",reversedMeaning:"Phản kháng truyền thống, tư duy độc lập đôi khi gây mâu thuẫn.",element:"Đất",astrology:"Kim Ngưu"},
-  {name:"The Lovers",nameVi:"Người Yêu",number:"VI",suit:"major",keywords:"Tình yêu, Lựa chọn, Hài hòa, Quan hệ",uprightMeaning:"Quan hệ sâu sắc và hài hòa, lựa chọn quan trọng về trái tim đang đến.",reversedMeaning:"Bất hòa trong quan hệ, lựa chọn sai lầm do không lắng nghe tim mình.",element:"Không khí",astrology:"Song Tử"},
-  {name:"The Chariot",nameVi:"Cỗ Xe",number:"VII",suit:"major",keywords:"Ý chí, Kiểm soát, Chiến thắng, Quyết tâm",uprightMeaning:"Tiến về phía trước với quyết tâm mạnh mẽ, vượt qua trở ngại bằng kỷ luật.",reversedMeaning:"Mất kiểm soát, thiếu phương hướng, hành động thiếu tập trung.",element:"Nước",astrology:"Cự Giải"},
-  {name:"Strength",nameVi:"Sức Mạnh",number:"VIII",suit:"major",keywords:"Can đảm, Kiên nhẫn, Lòng trắc ẩn, Tự chủ",uprightMeaning:"Sức mạnh nội tại, kiểm soát cảm xúc bằng lòng trắc ẩn thay vì bạo lực.",reversedMeaning:"Yếu đuối nội tâm, tự ti, thiếu kỷ luật cảm xúc.",element:"Lửa",astrology:"Sư Tử"},
-  {name:"The Hermit",nameVi:"Ẩn Sĩ",number:"IX",suit:"major",keywords:"Tìm kiếm, Chiêm nghiệm, Hướng dẫn, Cô đơn",uprightMeaning:"Thời gian tự soi xét và tìm kiếm chân lý bên trong, hướng vào nội tâm.",reversedMeaning:"Cô lập quá mức, từ chối lời khuyên, cô đơn không có lý do.",element:"Đất",astrology:"Xử Nữ"},
-  {name:"Wheel of Fortune",nameVi:"Bánh Xe Vận Mệnh",number:"X",suit:"major",keywords:"Chu kỳ, Số phận, Thay đổi, May mắn",uprightMeaning:"Thay đổi tích cực, chu kỳ mới bắt đầu, vận may đang đến.",reversedMeaning:"Vận xui, kháng cự thay đổi, chu kỳ tiêu cực.",element:"Lửa",astrology:"Sao Mộc"},
-  {name:"Justice",nameVi:"Công Lý",number:"XI",suit:"major",keywords:"Công bằng, Chân lý, Luật pháp, Nhân quả",uprightMeaning:"Quyết định công bằng, chân lý được tiết lộ, nhân quả đang vận hành.",reversedMeaning:"Bất công, thiên vị, tránh trách nhiệm về hành động của mình.",element:"Không khí",astrology:"Thiên Bình"},
-  {name:"The Hanged Man",nameVi:"Người Bị Treo",number:"XII",suit:"major",keywords:"Hy sinh, Buông bỏ, Góc nhìn mới, Tạm dừng",uprightMeaning:"Thời gian chờ đợi có ý nghĩa, nhìn tình huống từ góc độ khác.",reversedMeaning:"Kháng cự tạm dừng, hy sinh vô ích, từ chối buông bỏ.",element:"Nước",astrology:"Sao Hải Vương"},
-  {name:"Death",nameVi:"Cái Chết",number:"XIII",suit:"major",keywords:"Kết thúc, Chuyển đổi, Tái sinh, Thay đổi",uprightMeaning:"Kết thúc giai đoạn cũ để bắt đầu mới. Chuyển đổi sâu sắc và tái sinh.",reversedMeaning:"Kháng cự thay đổi mạnh mẽ, sợ hãi và trì trệ.",element:"Nước",astrology:"Bọ Cạp"},
-  {name:"Temperance",nameVi:"Tiết Độ",number:"XIV",suit:"major",keywords:"Cân bằng, Điều độ, Kiên nhẫn, Hòa hợp",uprightMeaning:"Tìm sự cân bằng và hài hòa trong cuộc sống, kiên nhẫn với quá trình.",reversedMeaning:"Mất cân bằng, thái quá, thiếu kiên nhẫn.",element:"Lửa",astrology:"Nhân Mã"},
-  {name:"The Devil",nameVi:"Ác Quỷ",number:"XV",suit:"major",keywords:"Trói buộc, Nghiện, Vật chất, Mặt tối",uprightMeaning:"Bị trói buộc bởi ham muốn vật chất hoặc thói quen xấu. Nhận ra những gì đang kiểm soát bạn.",reversedMeaning:"Giải thoát khỏi ràng buộc, vượt qua nghiện ngập, tái lập tự do.",element:"Đất",astrology:"Ma Kết"},
-  {name:"The Tower",nameVi:"Tòa Tháp",number:"XVI",suit:"major",keywords:"Đảo lộn, Hỗn loạn, Mặc khải, Phá hủy",uprightMeaning:"Thay đổi đột ngột và cần thiết. Sau hỗn loạn là tái thiết trên nền tảng thật sự.",reversedMeaning:"Tránh được thảm họa, chống lại thay đổi tất yếu.",element:"Lửa",astrology:"Sao Hỏa"},
-  {name:"The Star",nameVi:"Ngôi Sao",number:"XVII",suit:"major",keywords:"Hy vọng, Cảm hứng, Bình an, Chữa lành",uprightMeaning:"Hy vọng sau bóng tối, cảm hứng và chữa lành tâm hồn.",reversedMeaning:"Mất niềm tin, thất vọng, không tin vào tương lai.",element:"Không khí",astrology:"Bảo Bình"},
-  {name:"The Moon",nameVi:"Mặt Trăng",number:"XVIII",suit:"major",keywords:"Ảo tưởng, Sợ hãi, Tiềm thức, Trực giác",uprightMeaning:"Ảo tưởng và sợ hãi đang che khuất. Tin vào trực giác để điều hướng trong bóng tối.",reversedMeaning:"Giải tỏa nỗi sợ vô lý, sự thật dần được tiết lộ.",element:"Nước",astrology:"Song Ngư"},
-  {name:"The Sun",nameVi:"Mặt Trời",number:"XIX",suit:"major",keywords:"Vui vẻ, Thành công, Tích cực, Sức sống",uprightMeaning:"Niềm vui thuần túy, thành công rực rỡ và năng lượng tích cực tràn đầy.",reversedMeaning:"Niềm vui tạm thời bị che khuất, chậm trễ trong thành công.",element:"Lửa",astrology:"Mặt trời"},
-  {name:"Judgement",nameVi:"Phán Xét",number:"XX",suit:"major",keywords:"Phản tỉnh, Tha thứ, Tái sinh, Quyết định",uprightMeaning:"Đánh giá lại quá khứ một cách trung thực, tha thứ và tiếp tục bước đi.",reversedMeaning:"Tự phán xét quá khắt khe, không thể tha thứ cho bản thân.",element:"Lửa",astrology:"Sao Diêm Vương"},
-  {name:"The World",nameVi:"Thế Giới",number:"XXI",suit:"major",keywords:"Hoàn thành, Thành tựu, Du lịch, Trọn vẹn",uprightMeaning:"Hoàn thành trọn vẹn một chu kỳ lớn. Đạt được mục tiêu, thế giới mở ra.",reversedMeaning:"Chưa hoàn thành, thiếu sự đóng cửa, kéo lê không dứt điểm.",element:"Đất",astrology:"Sao Thổ"},
-  {name:"Ace of Wands",nameVi:"Át Gậy",number:"Ace",suit:"wands",keywords:"Khởi đầu, Cảm hứng, Sáng tạo, Tiềm năng",uprightMeaning:"Cơ hội mới đầy cảm hứng, bùng nổ năng lượng sáng tạo, khởi đầu dự án đam mê.",reversedMeaning:"Thiếu động lực, trì hoãn khởi đầu, ý tưởng chưa thành hình.",element:"Lửa",astrology:"Bạch Dương, Sư Tử, Nhân Mã"},
-  {name:"Two of Wands",nameVi:"Hai Gậy",number:"2",suit:"wands",keywords:"Lập kế hoạch, Quyết định, Tiến bộ, Khám phá",uprightMeaning:"Lập kế hoạch cho tương lai, mở rộng tầm nhìn ra thế giới rộng lớn hơn.",reversedMeaning:"Thiếu kế hoạch, sợ bước ra khỏi vùng an toàn.",element:"Lửa",astrology:"Sao Hỏa trong Bạch Dương"},
-  {name:"Three of Wands",nameVi:"Ba Gậy",number:"3",suit:"wands",keywords:"Mở rộng, Tầm nhìn xa, Hợp tác, Tiến bộ",uprightMeaning:"Mở rộng phạm vi hoạt động, nhìn tương lai với hy vọng và tự tin.",reversedMeaning:"Chậm trễ trong kế hoạch, thiếu tầm nhìn dài hạn.",element:"Lửa",astrology:"Mặt trời trong Bạch Dương"},
-  {name:"Four of Wands",nameVi:"Bốn Gậy",number:"4",suit:"wands",keywords:"Ăn mừng, Hài hòa, Nhà cửa, Cộng đồng",uprightMeaning:"Thời gian ăn mừng thành công, hòa hợp gia đình và cộng đồng.",reversedMeaning:"Bất hòa trong gia đình, lễ kỷ niệm bị trì hoãn.",element:"Lửa",astrology:"Sao Kim trong Bạch Dương"},
-  {name:"Five of Wands",nameVi:"Năm Gậy",number:"5",suit:"wands",keywords:"Xung đột, Cạnh tranh, Căng thẳng, Thử thách",uprightMeaning:"Cạnh tranh và xung đột nhỏ nhưng có lợi. Học hỏi từ thử thách và đấu tranh.",reversedMeaning:"Tránh xung đột, hòa giải, tìm tiếng nói chung.",element:"Lửa",astrology:"Sao Thổ trong Sư Tử"},
-  {name:"Six of Wands",nameVi:"Sáu Gậy",number:"6",suit:"wands",keywords:"Thành công, Công nhận, Tự tin, Chiến thắng",uprightMeaning:"Thành công được công nhận rộng rãi, tự tin và chiến thắng vinh quang.",reversedMeaning:"Tự cao tự đại, thất bại công khai, mất lòng tin của người khác.",element:"Lửa",astrology:"Sao Mộc trong Sư Tử"},
-  {name:"Seven of Wands",nameVi:"Bảy Gậy",number:"7",suit:"wands",keywords:"Bảo vệ, Thử thách, Kiên trì, Lập trường",uprightMeaning:"Bảo vệ vị trí của mình, đối mặt thử thách từ nhiều phía.",reversedMeaning:"Cảm thấy choáng ngợp, sẵn sàng đầu hàng.",element:"Lửa",astrology:"Sao Hỏa trong Sư Tử"},
-  {name:"Eight of Wands",nameVi:"Tám Gậy",number:"8",suit:"wands",keywords:"Tốc độ, Hành động, Tin tức, Du lịch",uprightMeaning:"Mọi thứ diễn ra nhanh chóng, tin tức tốt lành đến bất ngờ.",reversedMeaning:"Chậm trễ đột ngột, thiếu phương hướng rõ ràng.",element:"Lửa",astrology:"Sao Thủy trong Nhân Mã"},
-  {name:"Nine of Wands",nameVi:"Chín Gậy",number:"9",suit:"wands",keywords:"Kiên cường, Bền bỉ, Ranh giới, Phòng thủ",uprightMeaning:"Gần đến đích nhưng mệt mỏi, cần kiên trì thêm một chút nữa.",reversedMeaning:"Kiệt sức hoàn toàn, bỏ cuộc khi sắp thành công.",element:"Lửa",astrology:"Mặt trăng trong Nhân Mã"},
-  {name:"Ten of Wands",nameVi:"Mười Gậy",number:"10",suit:"wands",keywords:"Gánh nặng, Trách nhiệm, Căng thẳng, Hoàn thành",uprightMeaning:"Gánh nặng trách nhiệm quá lớn, cần học cách giao việc cho người khác.",reversedMeaning:"Giao phó thành công, giảm bớt gánh nặng.",element:"Lửa",astrology:"Sao Thổ trong Nhân Mã"},
-  {name:"Page of Wands",nameVi:"Sứ Giả Gậy",number:"Page",suit:"wands",keywords:"Nhiệt tình, Khám phá, Tin tức, Tò mò",uprightMeaning:"Tin tức hứng khởi về dự án mới, cơ hội khám phá đang đến.",reversedMeaning:"Thiếu phương hướng, tin tức không như mong đợi.",element:"Lửa",astrology:"Lửa"},
-  {name:"Knight of Wands",nameVi:"Hiệp Sĩ Gậy",number:"Knight",suit:"wands",keywords:"Hành động, Phiêu lưu, Bốc đồng, Năng lượng",uprightMeaning:"Hành động quyết liệt và đầy năng lượng, sẵn sàng phiêu lưu.",reversedMeaning:"Bốc đồng, liều lĩnh, thiếu kiên định.",element:"Lửa",astrology:"Lửa"},
-  {name:"Queen of Wands",nameVi:"Nữ Hoàng Gậy",number:"Queen",suit:"wands",keywords:"Tự tin, Quyến rũ, Độc lập, Xã hội",uprightMeaning:"Tự tin và quyến rũ, lãnh đạo bằng sự nhiệt huyết và đam mê.",reversedMeaning:"Ghen tuông, thiếu tự tin nội tâm.",element:"Lửa",astrology:"Lửa"},
-  {name:"King of Wands",nameVi:"Vua Gậy",number:"King",suit:"wands",keywords:"Lãnh đạo, Tầm nhìn, Doanh nhân, Vinh dự",uprightMeaning:"Lãnh đạo tự nhiên với tầm nhìn rõ ràng và sức hút mạnh mẽ.",reversedMeaning:"Độc đoán, bốc đồng, thiếu kiên nhẫn với người khác.",element:"Lửa",astrology:"Lửa"},
-  {name:"Ace of Cups",nameVi:"Át Chén",number:"Ace",suit:"cups",keywords:"Tình yêu mới, Cảm xúc, Trực giác, Sáng tạo",uprightMeaning:"Tình yêu mới nở rộ, cảm xúc tích cực tràn đầy, trực giác sắc bén.",reversedMeaning:"Cảm xúc bị kìm nén, đóng cửa trái tim.",element:"Nước",astrology:"Cự Giải, Bọ Cạp, Song Ngư"},
-  {name:"Two of Cups",nameVi:"Hai Chén",number:"2",suit:"cups",keywords:"Đối tác, Kết nối, Hợp nhất, Tình yêu",uprightMeaning:"Quan hệ cân bằng hài hòa, kết nối sâu sắc giữa hai tâm hồn.",reversedMeaning:"Bất hòa, giao tiếp kém, nguy cơ chia tay.",element:"Nước",astrology:"Sao Kim trong Cự Giải"},
-  {name:"Three of Cups",nameVi:"Ba Chén",number:"3",suit:"cups",keywords:"Ăn mừng, Tình bạn, Cộng đồng, Vui vẻ",uprightMeaning:"Ăn mừng cùng bạn bè, niềm vui được chia sẻ, cộng đồng ấm áp.",reversedMeaning:"Thừa độ, tam giác tình, cô đơn giữa đám đông.",element:"Nước",astrology:"Sao Thủy trong Cự Giải"},
-  {name:"Four of Cups",nameVi:"Bốn Chén",number:"4",suit:"cups",keywords:"Trầm ngẫm, Buồn chán, Cơ hội, Nội tâm",uprightMeaning:"Chiêm nghiệm và đánh giá lại. Cẩn thận kẻo bỏ lỡ cơ hội trước mắt.",reversedMeaning:"Thức tỉnh từ trầm tư, sẵn sàng nhận cơ hội mới.",element:"Nước",astrology:"Mặt trăng trong Cự Giải"},
-  {name:"Five of Cups",nameVi:"Năm Chén",number:"5",suit:"cups",keywords:"Mất mát, Hối tiếc, Thất vọng, Đau buồn",uprightMeaning:"Tập trung vào mất mát và hối tiếc, bỏ qua những gì vẫn còn.",reversedMeaning:"Chấp nhận mất mát, tiếp tục cuộc sống.",element:"Nước",astrology:"Sao Hỏa trong Bọ Cạp"},
-  {name:"Six of Cups",nameVi:"Sáu Chén",number:"6",suit:"cups",keywords:"Hồi ức, Hoài niệm, Quá khứ, Hồn nhiên",uprightMeaning:"Kỷ niệm đẹp về quá khứ, có thể gặp lại người cũ.",reversedMeaning:"Bị mắc kẹt trong quá khứ, khó tiến về phía trước.",element:"Nước",astrology:"Mặt trời trong Bọ Cạp"},
-  {name:"Seven of Cups",nameVi:"Bảy Chén",number:"7",suit:"cups",keywords:"Lựa chọn, Ảo tưởng, Mơ mộng, Khả năng",uprightMeaning:"Nhiều lựa chọn nhưng không rõ ràng, cần tỉnh táo để không bị ảo tưởng.",reversedMeaning:"Rõ ràng hơn, quyết định dứt khoát.",element:"Nước",astrology:"Sao Kim trong Bọ Cạp"},
-  {name:"Eight of Cups",nameVi:"Tám Chén",number:"8",suit:"cups",keywords:"Rời bỏ, Tìm kiếm, Chuyển đổi, Ý nghĩa",uprightMeaning:"Rời bỏ điều không còn phục vụ mình, tìm kiếm ý nghĩa sâu hơn.",reversedMeaning:"Sợ thay đổi, bế tắc, không dám rời đi.",element:"Nước",astrology:"Sao Thổ trong Song Ngư"},
-  {name:"Nine of Cups",nameVi:"Chín Chén",number:"9",suit:"cups",keywords:"Hài lòng, Ước mơ, Thỏa mãn, Niềm vui",uprightMeaning:"Ước mơ thành hiện thực, thỏa mãn sâu sắc và hạnh phúc trọn vẹn.",reversedMeaning:"Thất vọng khi ước mơ không như mong đợi.",element:"Nước",astrology:"Sao Mộc trong Song Ngư"},
-  {name:"Ten of Cups",nameVi:"Mười Chén",number:"10",suit:"cups",keywords:"Hạnh phúc, Gia đình, Hài hòa, Viên mãn",uprightMeaning:"Hạnh phúc gia đình viên mãn, hài hòa trong tất cả các mối quan hệ.",reversedMeaning:"Bất hòa gia đình, mất kết nối với người thân.",element:"Nước",astrology:"Sao Hỏa trong Song Ngư"},
-  {name:"Page of Cups",nameVi:"Sứ Giả Chén",number:"Page",suit:"cups",keywords:"Tin tức tốt, Sáng tạo, Trực giác, Hồn nhiên",uprightMeaning:"Tin tức tình cảm vui mừng, cơ hội sáng tạo và trực giác nở rộ.",reversedMeaning:"Cảm xúc chưa chín, tin tức tình cảm không như mong đợi.",element:"Nước",astrology:"Nước"},
-  {name:"Knight of Cups",nameVi:"Hiệp Sĩ Chén",number:"Knight",suit:"cups",keywords:"Lãng mạn, Quyến rũ, Đề nghị, Lý tưởng",uprightMeaning:"Đề nghị lãng mạn bất ngờ, theo đuổi cảm xúc và lý tưởng.",reversedMeaning:"Hứa suông, không thực tế trong tình cảm.",element:"Nước",astrology:"Nước"},
-  {name:"Queen of Cups",nameVi:"Nữ Hoàng Chén",number:"Queen",suit:"cups",keywords:"Trực giác, Nhạy cảm, Nuôi dưỡng, Thấu hiểu",uprightMeaning:"Trực giác mạnh mẽ, đồng cảm sâu sắc, nuôi dưỡng bằng tình yêu.",reversedMeaning:"Cảm xúc không ổn định, quá nhạy cảm.",element:"Nước",astrology:"Nước"},
-  {name:"King of Cups",nameVi:"Vua Chén",number:"King",suit:"cups",keywords:"Cân bằng cảm xúc, Khôn ngoan, Kiểm soát, Đồng cảm",uprightMeaning:"Kiểm soát cảm xúc hoàn hảo, khôn ngoan và cân bằng trong mọi tình huống.",reversedMeaning:"Kiểm soát cảm xúc quá mức, lạnh lùng.",element:"Nước",astrology:"Nước"},
-  {name:"Ace of Swords",nameVi:"Át Kiếm",number:"Ace",suit:"swords",keywords:"Rõ ràng, Chân lý, Đột phá, Sức mạnh trí tuệ",uprightMeaning:"Suy nghĩ cực kỳ rõ ràng, đột phá tư duy, chân lý được phơi bày.",reversedMeaning:"Nhầm lẫn, thiếu rõ ràng, dùng lời nói sắc bén để tổn thương.",element:"Không khí",astrology:"Song Tử, Thiên Bình, Bảo Bình"},
-  {name:"Two of Swords",nameVi:"Hai Kiếm",number:"2",suit:"swords",keywords:"Bế tắc, Quyết định khó, Tránh né, Cân bằng",uprightMeaning:"Đứng trước quyết định khó khăn, tránh đối diện với sự thật.",reversedMeaning:"Có thêm thông tin, sẵn sàng đưa ra quyết định.",element:"Không khí",astrology:"Mặt trăng trong Thiên Bình"},
-  {name:"Three of Swords",nameVi:"Ba Kiếm",number:"3",suit:"swords",keywords:"Đau khổ, Mất mát, Chia ly, Buồn bã",uprightMeaning:"Đau lòng sâu sắc, mất mát trong quan hệ cần được ai đó lắng nghe.",reversedMeaning:"Bắt đầu quá trình chữa lành, tha thứ dần dần.",element:"Không khí",astrology:"Sao Thổ trong Thiên Bình"},
-  {name:"Four of Swords",nameVi:"Bốn Kiếm",number:"4",suit:"swords",keywords:"Nghỉ ngơi, Hồi phục, Trầm ngẫm, Tạm dừng",uprightMeaning:"Cần nghỉ ngơi bắt buộc và hồi phục sức mạnh.",reversedMeaning:"Sẵn sàng hành động trở lại sau nghỉ ngơi.",element:"Không khí",astrology:"Sao Mộc trong Thiên Bình"},
-  {name:"Five of Swords",nameVi:"Năm Kiếm",number:"5",suit:"swords",keywords:"Xung đột, Thua cuộc, Bất hòa, Ích kỷ",uprightMeaning:"Thắng lợi rỗng tuếch, xung đột và bất hòa để lại hậu quả.",reversedMeaning:"Hòa giải sau xung đột, tha thứ và tiến về phía trước.",element:"Không khí",astrology:"Sao Kim trong Bảo Bình"},
-  {name:"Six of Swords",nameVi:"Sáu Kiếm",number:"6",suit:"swords",keywords:"Chuyển đổi, Du lịch, Tiến lên, Chữa lành",uprightMeaning:"Rời bỏ khó khăn, chuyển đến nơi bình yên hơn, hành trình chữa lành.",reversedMeaning:"Kháng cự thay đổi, không thể rời bỏ quá khứ.",element:"Không khí",astrology:"Sao Thủy trong Bảo Bình"},
-  {name:"Seven of Swords",nameVi:"Bảy Kiếm",number:"7",suit:"swords",keywords:"Lừa dối, Chiến lược, Tránh né, Ngoại giao",uprightMeaning:"Hành động bí mật, chiến lược thông minh nhưng cần cẩn thận về đạo đức.",reversedMeaning:"Sự thật bị phơi bày, không thể che giấu mãi.",element:"Không khí",astrology:"Mặt trăng trong Bảo Bình"},
-  {name:"Eight of Swords",nameVi:"Tám Kiếm",number:"8",suit:"swords",keywords:"Giới hạn, Nạn nhân, Bế tắc, Sợ hãi",uprightMeaning:"Cảm thấy mắc kẹt, nhưng giới hạn thực ra do chính mình tạo ra.",reversedMeaning:"Giải phóng bản thân, trao quyền cho chính mình.",element:"Không khí",astrology:"Sao Mộc trong Song Tử"},
-  {name:"Nine of Swords",nameVi:"Chín Kiếm",number:"9",suit:"swords",keywords:"Lo lắng, Ác mộng, Sợ hãi, Căng thẳng",uprightMeaning:"Lo lắng quá mức vào ban đêm, ác mộng từ những sợ hãi trong tâm trí.",reversedMeaning:"Bắt đầu phục hồi, nhận ra lo âu không phản ánh thực tế.",element:"Không khí",astrology:"Sao Hỏa trong Song Tử"},
-  {name:"Ten of Swords",nameVi:"Mười Kiếm",number:"10",suit:"swords",keywords:"Kết thúc, Đau khổ, Phản bội, Bắt đầu mới",uprightMeaning:"Kết thúc đau đớn nhưng cần thiết, mở đường cho sự bắt đầu mới.",reversedMeaning:"Phục hồi chậm sau tổn thương, tái sinh dần dần.",element:"Không khí",astrology:"Mặt trời trong Song Tử"},
-  {name:"Page of Swords",nameVi:"Sứ Giả Kiếm",number:"Page",suit:"swords",keywords:"Tò mò, Giao tiếp, Tin tức, Cảnh giác",uprightMeaning:"Tò mò và sẵn sàng học hỏi, giao tiếp rõ ràng và thẳng thắn.",reversedMeaning:"Tin đồn thất thiệt, giao tiếp thiếu suy nghĩ.",element:"Không khí",astrology:"Gió"},
-  {name:"Knight of Swords",nameVi:"Hiệp Sĩ Kiếm",number:"Knight",suit:"swords",keywords:"Hành động nhanh, Quyết đoán, Trực tiếp, Tham vọng",uprightMeaning:"Hành động cực kỳ nhanh và quyết đoán, xông vào không do dự.",reversedMeaning:"Vội vàng không suy nghĩ, hung hăng thiếu kiểm soát.",element:"Không khí",astrology:"Gió"},
-  {name:"Queen of Swords",nameVi:"Nữ Hoàng Kiếm",number:"Queen",suit:"swords",keywords:"Rõ ràng, Độc lập, Thẳng thắn, Khách quan",uprightMeaning:"Tư duy rõ ràng và khách quan, sự thật trên hết.",reversedMeaning:"Lạnh lùng, khắt khe quá mức, dùng lời nói như vũ khí.",element:"Không khí",astrology:"Gió"},
-  {name:"King of Swords",nameVi:"Vua Kiếm",number:"King",suit:"swords",keywords:"Trí tuệ, Công lý, Chân lý, Quyền lực trí tuệ",uprightMeaning:"Trí tuệ và công lý song hành, lãnh đạo bằng lý trí và sự chân thật.",reversedMeaning:"Lạm dụng quyền lực, dùng trí tuệ để thao túng.",element:"Không khí",astrology:"Gió"},
-  {name:"Ace of Pentacles",nameVi:"Át Tiền",number:"Ace",suit:"pentacles",keywords:"Cơ hội mới, Thịnh vượng, Biểu hiện, Khởi đầu",uprightMeaning:"Cơ hội tài chính và vật chất mới, khởi đầu thịnh vượng.",reversedMeaning:"Cơ hội bị bỏ lỡ, kế hoạch tài chính sụp đổ.",element:"Đất",astrology:"Kim Ngưu, Xử Nữ, Ma Kết"},
-  {name:"Two of Pentacles",nameVi:"Hai Tiền",number:"2",suit:"pentacles",keywords:"Cân bằng, Linh hoạt, Ưu tiên, Thích nghi",uprightMeaning:"Cân bằng nhiều trách nhiệm cùng lúc một cách khéo léo.",reversedMeaning:"Quá tải, mất cân bằng giữa công việc và cuộc sống.",element:"Đất",astrology:"Sao Mộc trong Ma Kết"},
-  {name:"Three of Pentacles",nameVi:"Ba Tiền",number:"3",suit:"pentacles",keywords:"Hợp tác, Kỹ năng, Làm việc nhóm, Học hỏi",uprightMeaning:"Làm việc nhóm thành công, kỹ năng được công nhận và cải thiện.",reversedMeaning:"Thiếu tinh thần đội nhóm, xung đột nơi làm việc.",element:"Đất",astrology:"Sao Hỏa trong Ma Kết"},
-  {name:"Four of Pentacles",nameVi:"Bốn Tiền",number:"4",suit:"pentacles",keywords:"Bảo thủ, Kiểm soát, Bảo vệ, Keo kiệt",uprightMeaning:"Bảo vệ tài sản cẩn thận, bảo thủ trong tài chính.",reversedMeaning:"Hào phóng hơn, buông bỏ nỗi sợ mất mát.",element:"Đất",astrology:"Mặt trời trong Ma Kết"},
-  {name:"Five of Pentacles",nameVi:"Năm Tiền",number:"5",suit:"pentacles",keywords:"Khó khăn tài chính, Mất mát, Cô lập, Nghèo khó",uprightMeaning:"Khó khăn tài chính hoặc cảm giác thiếu thốn. Cần tìm kiếm hỗ trợ.",reversedMeaning:"Phục hồi tài chính dần dần, tìm lại niềm tin.",element:"Đất",astrology:"Sao Thủy trong Kim Ngưu"},
-  {name:"Six of Pentacles",nameVi:"Sáu Tiền",number:"6",suit:"pentacles",keywords:"Hào phóng, Từ thiện, Chia sẻ, Cân bằng",uprightMeaning:"Cho và nhận trong cân bằng, từ thiện và hào phóng đúng lúc.",reversedMeaning:"Ích kỷ, cho mà chờ đợi đền đáp, nợ nần.",element:"Đất",astrology:"Mặt trăng trong Kim Ngưu"},
-  {name:"Seven of Pentacles",nameVi:"Bảy Tiền",number:"7",suit:"pentacles",keywords:"Kiên nhẫn, Đầu tư dài hạn, Đánh giá, Phần thưởng",uprightMeaning:"Đánh giá tiến độ đầu tư, kiên nhẫn chờ đợi kết quả.",reversedMeaning:"Thiếu kiên nhẫn, từ bỏ đầu tư trước khi thu hoạch.",element:"Đất",astrology:"Sao Thổ trong Kim Ngưu"},
-  {name:"Eight of Pentacles",nameVi:"Tám Tiền",number:"8",suit:"pentacles",keywords:"Thợ thủ công, Kỹ năng, Học tập, Chăm chỉ",uprightMeaning:"Làm việc chăm chỉ để phát triển kỹ năng chuyên sâu, học hỏi liên tục.",reversedMeaning:"Thiếu động lực, chất lượng kém, cắt góc làm việc.",element:"Đất",astrology:"Mặt trời trong Xử Nữ"},
-  {name:"Nine of Pentacles",nameVi:"Chín Tiền",number:"9",suit:"pentacles",keywords:"Độc lập, Thịnh vượng, Sang trọng, Tự lực",uprightMeaning:"Thành công tài chính qua nỗ lực bản thân, độc lập và tự lực.",reversedMeaning:"Phụ thuộc tài chính vào người khác.",element:"Đất",astrology:"Sao Kim trong Xử Nữ"},
-  {name:"Ten of Pentacles",nameVi:"Mười Tiền",number:"10",suit:"pentacles",keywords:"Di sản, Gia đình, Ổn định, Giàu có",uprightMeaning:"Ổn định tài chính lâu dài, xây dựng di sản cho các thế hệ sau.",reversedMeaning:"Mất ổn định tài chính, xung đột về của cải gia đình.",element:"Đất",astrology:"Sao Thủy trong Xử Nữ"},
-  {name:"Page of Pentacles",nameVi:"Sứ Giả Tiền",number:"Page",suit:"pentacles",keywords:"Cơ hội, Học tập, Biểu hiện, Thực tế",uprightMeaning:"Cơ hội mới về tài chính hoặc học tập, bước đầu thực tế.",reversedMeaning:"Cơ hội tài chính bị bỏ lỡ, thiếu thực tế.",element:"Đất",astrology:"Đất"},
-  {name:"Knight of Pentacles",nameVi:"Hiệp Sĩ Tiền",number:"Knight",suit:"pentacles",keywords:"Chăm chỉ, Đáng tin, Kiên định, Thực tế",uprightMeaning:"Tiếp cận thực tế và đáng tin, chăm chỉ không ngừng.",reversedMeaning:"Lười biếng, không đáng tin trong tài chính.",element:"Đất",astrology:"Đất"},
-  {name:"Queen of Pentacles",nameVi:"Nữ Hoàng Tiền",number:"Queen",suit:"pentacles",keywords:"Nuôi dưỡng, Thực tế, Dồi dào, Bảo đảm",uprightMeaning:"Nuôi dưỡng thực tế và hiệu quả, tạo môi trường ấm áp và sung túc.",reversedMeaning:"Bỏ bê bản thân khi chăm sóc người khác.",element:"Đất",astrology:"Đất"},
-  {name:"King of Pentacles",nameVi:"Vua Tiền",number:"King",suit:"pentacles",keywords:"Thịnh vượng, Kinh doanh, Lãnh đạo, Ổn định",uprightMeaning:"Thành công kinh doanh bền vững, lãnh đạo tài chính xuất sắc.",reversedMeaning:"Tham lam, thất bại kinh doanh, thiếu đạo đức.",element:"Đất",astrology:"Đất"},
-];
-
-const suitColors={major:'#7b6ee8',wands:'#e8634c',cups:'#5aaee8',swords:'#8fa0b0',pentacles:'#f4a836'};
-let tarotFilter='all';
-
-function renderTarot(){
-  const q=document.getElementById('tarot-search').value.toLowerCase();
-  const grid=document.getElementById('tarot-grid');
-  const filtered=tarotCards.filter(c=>
-    (tarotFilter==='all'||c.suit===tarotFilter)&&
-    (!q||c.name.toLowerCase().includes(q)||c.nameVi.toLowerCase().includes(q)||c.keywords.toLowerCase().includes(q))
-  );
-  grid.innerHTML=filtered.length?filtered.map(c=>`
-    <div class="card-item ${c.suit}" onclick='openTarotModal(${JSON.stringify(c).replace(/'/g,"&#39;")})'>
-      <div class="card-suit">${c.number}</div>
-      <div class="card-name">${c.name}</div>
-      <div class="card-name-vi">${c.nameVi}</div>
-      <div class="card-keys">${c.keywords}</div>
-    </div>`).join(''):'<div class="empty" style="grid-column:1/-1"><p>Không tìm thấy lá bài nào</p></div>';
-}
-
-function openTarotModal(c){
-  const col=suitColors[c.suit]||'var(--gold)';
-  const suitLabel={major:'Major Arcana',wands:'Wands',cups:'Cups',swords:'Swords',pentacles:'Pentacles'}[c.suit]||c.suit;
-  openModal(`
-    <div class="modal-badge" style="color:${col}">${c.number} · ${suitLabel}</div>
-    <div class="modal-title">${c.name}</div>
-    <div class="modal-vi" style="color:${col}">${c.nameVi}</div>
-    <div class="modal-keywords">${c.keywords}</div>
-    <div class="modal-section">
-      <h4>⬆ Nghĩa xuôi</h4>
-      <p>${c.uprightMeaning}</p>
-    </div>
-    <div class="modal-divider"></div>
-    <div class="modal-section">
-      <h4>⬇ Nghĩa ngược</h4>
-      <p>${c.reversedMeaning}</p>
-    </div>
-    <div class="modal-meta">
-      <div class="meta-pill">Nguyên tố<span>${c.element}</span></div>
-      <div class="meta-pill">Chiêm tinh<span>${c.astrology}</span></div>
-      <div class="meta-pill">Bộ<span>${suitLabel}</span></div>
-    </div>`);
-}
-
-document.getElementById('tarot-search').addEventListener('input',renderTarot);
-document.querySelectorAll('#tarot-filters .chip').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    document.querySelectorAll('#tarot-filters .chip').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');tarotFilter=btn.dataset.tf;renderTarot();
-  });
-});
-
-/* ═══════════════════════════════════
-   LENORMAND
-═══════════════════════════════════ */
-const lenData=[
-  {number:1,name:"Rider",vn:"Người cưỡi ngựa",keywords:"Tin tức, đến và đi, di chuyển",overview:"Tin tức, sự di chuyển và những điều sắp xảy ra trong tương lai gần.",career:"Tin tức về công việc, cơ hội mới đang đến",love:"Một người mới bước vào, sự khởi đầu tươi mới",health:"Thông tin sức khỏe sẽ sớm đến",timing:"Sớm – 1 ngày, 1 tuần"},
-  {number:2,name:"Clover",vn:"Cỏ bốn lá",keywords:"May mắn, cơ hội ngắn hạn",overview:"Mang lại may mắn bất ngờ, tích cực nhưng ngắn hạn cần nắm bắt ngay.",career:"Cơ hội nhanh chóng cần nắm lấy",love:"Niềm vui bất ngờ trong tình cảm",health:"Phục hồi nhanh sau bệnh",timing:"Đột ngột – 2 ngày"},
-  {number:3,name:"Ship",vn:"Con tàu",keywords:"Du hành, thương mại, nước ngoài",overview:"Biểu thị các chuyến đi xa, giao thương quốc tế.",career:"Kinh doanh, xuất nhập khẩu, làm việc nước ngoài",love:"Tình yêu xa, người yêu ở nơi khác",health:"Khoáng chất, sức mạnh từ thiên nhiên",timing:"3 ngày, 3 tuần"},
-  {number:4,name:"House",vn:"Ngôi nhà",keywords:"Gia đình, ổn định, an toàn",overview:"Liên quan đến gia đình và sự ổn định, mái ấm tổ ấm.",career:"Công việc ổn định lâu dài",love:"Mối quan hệ lâu dài hướng đến hôn nhân",health:"Ổn định, cần nghỉ ngơi tại nhà",timing:"4 ngày, 4 tuần"},
-  {number:5,name:"Tree",vn:"Cái cây",keywords:"Sức khỏe, nghiệp, phát triển",overview:"Sức khỏe lâu dài và sự phát triển chậm nhưng bền vững.",career:"Phát triển sự nghiệp cần kiên nhẫn",love:"Tình yêu bền vững theo thời gian",health:"Vấn đề sức khỏe kéo dài, cần theo dõi",timing:"5 tuần, 5 tháng"},
-  {number:6,name:"Clouds",vn:"Mây mù",keywords:"Mơ hồ, rối rắm",overview:"Sự không chắc chắn và nhiễu loạn bao phủ tình huống.",career:"Bất ổn trong công việc, chưa rõ hướng đi",love:"Do dự trong tình cảm, chưa rõ ràng",health:"Căng thẳng, vấn đề hô hấp",timing:"6 ngày, 6 tuần"},
-  {number:7,name:"Snake",vn:"Con rắn",keywords:"Lừa dối, thao túng",overview:"Ám chỉ sự phản bội, phức tạp và thao túng trong môi trường xung quanh.",career:"Rắc rối nơi làm việc, đồng nghiệp không trung thực",love:"Tình địch, lừa dối trong tình cảm",health:"Cần kiểm tra sức khỏe kỹ hơn",timing:"7 ngày, 7 tuần"},
-  {number:8,name:"Coffin",vn:"Quan tài",keywords:"Kết thúc, chuyển hóa",overview:"Đánh dấu sự kết thúc hoặc thay đổi lớn, một chương đóng lại.",career:"Kết thúc dự án, thay đổi lớn trong nghề nghiệp",love:"Chia tay, kết thúc mối quan hệ",health:"Bệnh tật, cần chú ý sức khỏe",timing:"8 ngày, 8 tuần"},
-  {number:9,name:"Bouquet",vn:"Bó hoa",keywords:"Niềm vui, quà tặng",overview:"Mang năng lượng tích cực, hạnh phúc và sự đánh giá cao.",career:"Được đánh giá cao, nhận thưởng hoặc lời khen",love:"Niềm vui tình cảm, quà tặng bất ngờ",health:"Sức khỏe cải thiện tốt hơn",timing:"9 ngày, 9 tuần"},
-  {number:10,name:"Scythe",vn:"Lưỡi hái",keywords:"Cảnh báo, cắt đứt",overview:"Quyết định nhanh chóng, chấm dứt đột ngột, cảnh báo nguy hiểm.",career:"Thay đổi nghề nghiệp đột ngột",love:"Kết thúc mối quan hệ bất ngờ",health:"Phẫu thuật, can thiệp y tế",timing:"Rất nhanh, ngay lập tức"},
-  {number:11,name:"Whip",vn:"Cây roi",keywords:"Tranh cãi, xung đột",overview:"Mâu thuẫn, tranh luận lặp đi lặp lại.",career:"Áp lực công việc cao, căng thẳng nghề nghiệp",love:"Cãi vã thường xuyên, xung đột trong quan hệ",health:"Đau nhức, căng cơ do stress",timing:"11 ngày"},
-  {number:12,name:"Birds",vn:"Chim",keywords:"Giao tiếp, hội thoại",overview:"Nhiều cuộc trò chuyện, tin tức đến từ nhiều nguồn, căng thẳng tinh thần.",career:"Phỏng vấn, thương thảo, họp hành",love:"Hẹn hò, giao tiếp tình cảm sôi nổi",health:"Huyết áp, lo lắng tinh thần",timing:"12 ngày"},
-  {number:13,name:"Child",vn:"Đứa trẻ",keywords:"Khởi đầu mới, ngây thơ",overview:"Sự mới mẻ và trẻ trung, bắt đầu từ đầu với tâm trí tươi mới.",career:"Công việc mới, học việc, thực tập",love:"Tình cảm mới bắt đầu, hồn nhiên",health:"Miễn dịch yếu, cần chú ý",timing:"13 ngày"},
-  {number:14,name:"Fox",vn:"Con cáo",keywords:"Công việc, xảo quyệt",overview:"Cảnh báo sự gian trá và xảo quyệt trong môi trường xung quanh.",career:"Cẩn trọng nơi làm việc, đồng nghiệp xảo quyệt",love:"Lừa dối tình cảm, cần cảnh giác",health:"Chẩn đoán sai, cần ý kiến thứ hai",timing:"14 ngày"},
-  {number:15,name:"Bear",vn:"Con gấu",keywords:"Tài chính, quyền lực",overview:"Sức mạnh tài chính, bảo vệ và quyền lực mạnh mẽ.",career:"Quản lý cấp cao, tài chính dồi dào",love:"Chiếm hữu trong tình yêu, người bảo vệ",health:"Cân nặng, sức khỏe tổng thể",timing:"15 ngày"},
-  {number:16,name:"Stars",vn:"Những vì sao",keywords:"Hy vọng, định hướng",overview:"Niềm tin vào tương lai, cảm hứng và sự rõ ràng về hướng đi.",career:"Mục tiêu rõ ràng, đam mê và hướng đi sáng",love:"Niềm tin vào tình yêu, hy vọng",health:"Tinh thần tốt, lạc quan",timing:"16 ngày"},
-  {number:17,name:"Stork",vn:"Cò",keywords:"Thay đổi, di chuyển",overview:"Sự thay đổi tích cực, chuyển sang giai đoạn mới tốt đẹp hơn.",career:"Chuyển việc, thăng tiến mới",love:"Tiến triển trong tình yêu",health:"Hồi phục và tái tạo",timing:"17 ngày"},
-  {number:18,name:"Dog",vn:"Con chó",keywords:"Trung thành, bạn bè",overview:"Bạn bè đáng tin cậy, sự trung thành và hỗ trợ chân thành.",career:"Hợp tác đáng tin, đồng nghiệp tốt",love:"Tình bạn trở thành tình yêu",health:"Ổn định, được hỗ trợ",timing:"18 ngày"},
-  {number:19,name:"Tower",vn:"Tòa tháp",keywords:"Cô lập, chính quyền",overview:"Khoảng cách, cơ quan chính quyền, sự cô lập có chủ đích.",career:"Cơ quan nhà nước, công ty lớn",love:"Xa cách tình cảm, mối quan hệ xa",health:"Bệnh viện, căng thẳng tâm lý",timing:"19 ngày"},
-  {number:20,name:"Garden",vn:"Khu vườn",keywords:"Xã hội, công chúng",overview:"Các mối quan hệ xã hội rộng rãi, sự kiện công cộng.",career:"Sự kiện, mạng lưới quan hệ, tiếp thị",love:"Tình yêu công khai, gặp nhau ở nơi xã hội",health:"Hoạt động ngoài trời tốt cho sức khỏe",timing:"20 ngày"},
-  {number:21,name:"Mountain",vn:"Ngọn núi",keywords:"Cản trở, thử thách",overview:"Chướng ngại lớn cần vượt qua, thử thách đòi hỏi kiên nhẫn.",career:"Trì hoãn lớn, rào cản nghề nghiệp",love:"Xa cách, rào cản tình cảm",health:"Bệnh lâu dài, điều trị kéo dài",timing:"21 ngày"},
-  {number:22,name:"Crossroad",vn:"Ngã rẽ",keywords:"Lựa chọn, quyết định",overview:"Đứng trước quyết định quan trọng, nhiều hướng đi khác nhau.",career:"Chọn hướng đi nghề nghiệp, nhiều cơ hội",love:"Do dự giữa các lựa chọn tình cảm",health:"Cân nhắc phương án điều trị",timing:"22 ngày"},
-  {number:23,name:"Mice",vn:"Chuột",keywords:"Lo âu, hao mòn",overview:"Mất mát dần dần, lo âu và suy yếu từ từ.",career:"Stress tích lũy, mất dần năng lượng",love:"Bất an trong tình cảm, lo lắng",health:"Suy nhược cơ thể, mệt mỏi",timing:"23 ngày"},
-  {number:24,name:"Heart",vn:"Trái tim",keywords:"Tình yêu, cảm xúc",overview:"Tình cảm chân thành và cảm xúc sâu sắc.",career:"Yêu thích công việc đang làm",love:"Tình yêu mạnh mẽ, cảm xúc dâng trào",health:"Tim mạch, cần chú ý",timing:"24 ngày"},
-  {number:25,name:"Ring",vn:"Nhẫn",keywords:"Cam kết, hợp đồng",overview:"Ràng buộc chính thức, lời hứa và cam kết lâu dài.",career:"Hợp đồng được ký kết",love:"Hôn nhân, đính hôn, cam kết",health:"Chu kỳ, điều trị định kỳ",timing:"25 ngày"},
-  {number:26,name:"Book",vn:"Quyển sách",keywords:"Bí mật, học tập",overview:"Điều chưa được tiết lộ, tri thức và học tập sâu sắc.",career:"Học tập, nghiên cứu, bí mật nghề nghiệp",love:"Bí mật trong tình cảm, điều chưa nói",health:"Chưa được chẩn đoán, cần kiểm tra",timing:"26 ngày"},
-  {number:27,name:"Letter",vn:"Lá thư",keywords:"Tin nhắn, giấy tờ",overview:"Thông tin quan trọng bằng văn bản đến hoặc đi.",career:"Hợp đồng, email, tài liệu quan trọng",love:"Tin nhắn từ người yêu, thư tình",health:"Kết quả xét nghiệm, giấy tờ y tế",timing:"27 ngày"},
-  {number:28,name:"Man",vn:"Người đàn ông",keywords:"Nam giới",overview:"Người đàn ông quan trọng trong tình huống hiện tại.",career:"Đối tác nam, sếp, khách hàng nam",love:"Người yêu hoặc đối tác nam",health:"Thể lực nam, sức mạnh",timing:"28 ngày"},
-  {number:29,name:"Woman",vn:"Người phụ nữ",keywords:"Nữ giới",overview:"Người phụ nữ quan trọng trong tình huống hiện tại.",career:"Đối tác nữ, sếp, khách hàng nữ",love:"Người yêu hoặc đối tác nữ",health:"Nội tiết, sức khỏe nữ giới",timing:"29 ngày"},
-  {number:30,name:"Lily",vn:"Hoa loa kèn",keywords:"Trưởng thành, đạo đức",overview:"Sự chín chắn, đạo đức cao và được công nhận xứng đáng.",career:"Uy tín nghề nghiệp, kinh nghiệm lâu năm",love:"Quan hệ sâu sắc và trưởng thành",health:"Ổn định và lâu dài",timing:"30 ngày"},
-  {number:31,name:"Sun",vn:"Mặt trời",keywords:"Thành công, năng lượng",overview:"Thành công rực rỡ, tích cực và năng lượng tràn đầy.",career:"Thăng tiến, nhận giải thưởng",love:"Hạnh phúc tươi sáng trong tình yêu",health:"Sinh lực dồi dào",timing:"31 ngày"},
-  {number:32,name:"Moon",vn:"Mặt trăng",keywords:"Danh tiếng, cảm xúc",overview:"Sự công nhận công khai, danh tiếng và cảm xúc sâu sắc.",career:"Danh tiếng nghề nghiệp, được biết đến",love:"Lãng mạn và cảm xúc sâu",health:"Tâm lý cảm xúc, chu kỳ",timing:"32 ngày"},
-  {number:33,name:"Key",vn:"Chìa khóa",keywords:"Giải pháp, chắc chắn",overview:"Câu trả lời quan trọng và giải pháp sẽ đến, sự chắc chắn.",career:"Giải pháp cho vấn đề công việc",love:"Quyết định đúng đắn về tình cảm",health:"Chẩn đoán chính xác, điều trị hiệu quả",timing:"33 ngày"},
-  {number:34,name:"Fish",vn:"Cá",keywords:"Tiền bạc, dòng chảy",overview:"Tài chính dồi dào, sự phong phú và dòng tiền chảy.",career:"Thu nhập tốt, kinh doanh phát triển",love:"Tự do trong tình cảm",health:"Trao đổi chất, lưu thông máu",timing:"34 ngày"},
-  {number:35,name:"Anchor",vn:"Mỏ neo",keywords:"Ổn định, bền vững",overview:"Sự an toàn và ổn định lâu dài, gắn bó vững chắc.",career:"Công việc ổn định bền vững",love:"Gắn bó lâu dài, cam kết chắc chắn",health:"Ổn định sức khỏe dài hạn",timing:"35 ngày"},
-  {number:36,name:"Cross",vn:"Thánh giá",keywords:"Gánh nặng, định mệnh",overview:"Thử thách mang tính nghiệp quả, gánh nặng tinh thần.",career:"Trách nhiệm nặng nề, áp lực lớn",love:"Hy sinh vì tình yêu",health:"Stress mãn tính cần giải quyết",timing:"36 ngày"},
-];
-
-function renderLen(){
-  const q=document.getElementById('len-search').value.toLowerCase();
-  const grid=document.getElementById('len-grid');
-  const filtered=lenData.filter(c=>c.name.toLowerCase().includes(q)||c.vn.toLowerCase().includes(q)||String(c.number).includes(q));
-  grid.innerHTML=filtered.length?filtered.map(c=>`
-    <div class="len-card">
-      <div class="len-badge">#${c.number} — ${c.name}</div>
-      <div class="len-name">${c.vn}</div>
-      <div class="len-vn">${c.keywords}</div>
-      <div class="len-fields">
-        <div class="len-field full"><strong>Tổng quan</strong><span>${c.overview}</span></div>
-        <div class="len-field"><strong>Sự nghiệp</strong><span>${c.career}</span></div>
-        <div class="len-field"><strong>Tình cảm</strong><span>${c.love}</span></div>
-        <div class="len-field"><strong>Sức khỏe</strong><span>${c.health}</span></div>
-        <div class="len-field"><strong>Thời gian</strong><span>${c.timing}</span></div>
-      </div>
-    </div>`).join(''):'<div class="empty"><p>Không tìm thấy lá bài nào</p></div>';
-}
-document.getElementById('len-search').addEventListener('input',renderLen);
-
-/* ═══════════════════════════════════
-   TIMEOUT FALLBACK
-═══════════════════════════════════ */
-setTimeout(()=>{
-  if(document.getElementById('screen-loading').classList.contains('active')){
-    showScreen('login');
-  }
-},6000);
-</script>
-</body>
+    // Initial render
+    onConfigChange(defaultConfig);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b48776055138588',t:'MTc2NjgzNDgyMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
